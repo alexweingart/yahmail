@@ -159,132 +159,145 @@ async function startMailbox(t, host, large) {
   return transcript;
 }
 
-test(
-  'MCP to TLS IMAP uses EXAMINE and BODY.PEEK, isolates grants and lists files without disclosing bytes',
-  { timeout: 15000 },
-  async (t) => {
-    const transcript = await startMailbox(t, 'mail.invalid');
-    const tokens = [
-      randomBytes(32).toString('hex'),
-      randomBytes(32).toString('hex'),
-    ];
-    Object.assign(process.env, {
-      AUTH_MODE: 'keys',
-      MAIL_MODE: 'imap',
-      IMAP_HOST: 'mail.invalid',
-      MAIL_FOLDER: 'INBOX',
-      MAIL_USER: 'fixture',
-      MAIL_KEY: 'dummy',
-      CLIENTS: JSON.stringify(
-        tokens.map((key, i) => ({
-          name: 'client' + i,
-          read: i === 1,
-          sha256: digest(key),
-          expires: new Date(Date.now() + 60000),
-        })),
-      ),
-    });
-    const http = createServer(handler).listen(0, '127.0.0.1');
-    await once(http, 'listening');
-    t.after(() => http.close());
-    const url = new URL('http://127.0.0.1:' + http.address().port + '/mcp');
-    const clients = [];
-    for (const token of tokens) {
-      const client = new Client({ name: 'test', version: '1' });
-      await client.connect(
-        new StreamableHTTPClientTransport(url, {
-          requestInit: { headers: { Authorization: 'Bearer ' + token } },
-        }),
+for (const mode of ['imap', 'yahoo'])
+  test(
+    mode +
+      ' MCP to TLS IMAP uses EXAMINE and BODY.PEEK, isolates grants and lists files without disclosing bytes',
+    { timeout: 15000 },
+    async (t) => {
+      const transcript = await startMailbox(
+        t,
+        mode === 'yahoo' ? 'imap.mail.yahoo.com' : 'mail.invalid',
       );
-      t.after(() => client.close());
-      clients.push(client);
-    }
-    const result = await clients[0].callTool({
-      name: 'mail_search',
-      arguments: {
-        query: 'Library',
-        from: 'team',
-        unread: true,
-        since: '2025-01-01',
-        before: '2026-01-02',
-      },
-    });
-    assert.ok(!result.isError, JSON.stringify(transcript));
-    const { messages } = JSON.parse(result.content[0].text).untrustedEmail;
-    assert.equal(messages[0].subject, 'Library hours');
-    assert.equal(messages[0].unread, true);
-    assert.equal(messages[0].from, 'team@example.invalid');
-    assert.equal(messages[0].id, '47:712');
-    assert.doesNotMatch(result.content[0].text, /Saturday/);
-    const request = { name: 'mail_read', arguments: { id: messages[0].id } };
-    const count = transcript.length;
-    assert.equal((await clients[0].callTool(request)).isError, true);
-    assert.equal(transcript.length, count);
-    const read = await clients[1].callTool(request);
-    assert.ok(!read.isError, JSON.stringify(transcript));
-    assert.match(read.content[0].text, /Opens Saturday/);
-    assert.doesNotMatch(read.content[0].text, /attachment-only-marker/);
-    assert.match(read.content[0].text, /hidden.bin/);
-    const commands = transcript.join('\n');
-    assert.equal(transcript.filter((c) => c.startsWith('EXAMINE ')).length, 2);
-    assert.match(commands, /UID SEARCH .*SUBJECT .*Library.*FROM .*team/i);
-    assert.match(commands, /UID SEARCH .*UID 712/);
-    assert.match(commands, /UNSEEN.*SINCE.*1-Jan-2025.*BEFORE.*2-Jan-2026/i);
-    assert.equal(transcript.filter((c) => c === 'LOGOUT').length, 2);
-    assert.match(commands, /BODY\.PEEK\[\]/);
-    assert.doesNotMatch(
-      commands,
-      /^(?:UID )?(?:SELECT|STORE|MOVE|EXPUNGE|APPEND|COPY)\b/m,
-    );
-  },
-);
-
-test(
-  'MCP move, archive and trash use UID MOVE over TLS without deletion fallback',
-  { timeout: 15000 },
-  async (t) => {
-    const transcript = await startMailbox(t, 'imap.mail.att.net');
-    const server = tools(
-      {
-        name: 'fixture',
-        modes: { move: 'allow', archive: 'allow', trash: 'allow' },
-      },
-      { MAIL_MODE: 'att', MAIL_USER: 'fixture@att.net', MAIL_KEY: 'dummy' },
-      undefined,
-      {},
-    );
-    const client = new Client({ name: 'test', version: '1' });
-    const [left, right] = InMemoryTransport.createLinkedPair();
-    t.after(async () => {
-      await client.close();
-      await server.close();
-    });
-    await server.connect(left);
-    await client.connect(right);
-    for (const [action, folder] of [
-      ['move', 'Test'],
-      ['archive', 'Archive'],
-      ['trash', 'Trash'],
-    ]) {
-      transcript.length = 0;
-      const result = await client.callTool({
-        name: 'mail_' + action,
-        arguments: { id: '47:712', ...(action === 'move' ? { folder } : {}) },
+      const tokens = [
+        randomBytes(32).toString('hex'),
+        randomBytes(32).toString('hex'),
+      ];
+      Object.assign(process.env, {
+        AUTH_MODE: 'keys',
+        MAIL_MODE: mode,
+        IMAP_HOST: 'mail.invalid',
+        MAIL_FOLDER: 'INBOX',
+        MAIL_USER: mode === 'yahoo' ? 'fixture@yahoo.com' : 'fixture',
+        MAIL_KEY: 'dummy',
+        CLIENTS: JSON.stringify(
+          tokens.map((key, i) => ({
+            name: 'client' + i,
+            read: i === 1,
+            sha256: digest(key),
+            expires: new Date(Date.now() + 60000),
+          })),
+        ),
+      });
+      const http = createServer(handler).listen(0, '127.0.0.1');
+      await once(http, 'listening');
+      t.after(() => http.close());
+      const url = new URL('http://127.0.0.1:' + http.address().port + '/mcp');
+      const clients = [];
+      for (const token of tokens) {
+        const client = new Client({ name: 'test', version: '1' });
+        await client.connect(
+          new StreamableHTTPClientTransport(url, {
+            requestInit: { headers: { Authorization: 'Bearer ' + token } },
+          }),
+        );
+        t.after(() => client.close());
+        clients.push(client);
+      }
+      const result = await clients[0].callTool({
+        name: 'mail_search',
+        arguments: {
+          query: 'Library',
+          from: 'team',
+          unread: true,
+          since: '2025-01-01',
+          before: '2026-01-02',
+        },
       });
       assert.ok(!result.isError, JSON.stringify(transcript));
-      assert.equal(JSON.parse(result.content[0].text).result.folder, folder);
-      const moves = transcript.filter((c) => c.startsWith('UID MOVE '));
-      assert.deepEqual(
-        moves.map((c) => c.replaceAll('"', '')),
-        ['UID MOVE 712 ' + folder],
+      const { messages } = JSON.parse(result.content[0].text).untrustedEmail;
+      assert.equal(messages[0].subject, 'Library hours');
+      assert.equal(messages[0].unread, true);
+      assert.equal(messages[0].from, 'team@example.invalid');
+      assert.equal(messages[0].id, '47:712');
+      assert.doesNotMatch(result.content[0].text, /Saturday/);
+      const request = { name: 'mail_read', arguments: { id: messages[0].id } };
+      const count = transcript.length;
+      assert.equal((await clients[0].callTool(request)).isError, true);
+      assert.equal(transcript.length, count);
+      const read = await clients[1].callTool(request);
+      assert.ok(!read.isError, JSON.stringify(transcript));
+      assert.match(read.content[0].text, /Opens Saturday/);
+      assert.doesNotMatch(read.content[0].text, /attachment-only-marker/);
+      assert.match(read.content[0].text, /hidden.bin/);
+      const commands = transcript.join('\n');
+      assert.equal(
+        transcript.filter((c) => c.startsWith('EXAMINE ')).length,
+        2,
       );
+      assert.match(commands, /UID SEARCH .*SUBJECT .*Library.*FROM .*team/i);
+      assert.match(commands, /UID SEARCH .*UID 712/);
+      assert.match(commands, /UNSEEN.*SINCE.*1-Jan-2025.*BEFORE.*2-Jan-2026/i);
+      assert.equal(transcript.filter((c) => c === 'LOGOUT').length, 2);
+      assert.match(commands, /BODY\.PEEK\[\]/);
       assert.doesNotMatch(
-        transcript.join('\n'),
-        /^(?:UID )?(?:STORE|EXPUNGE|COPY)\b/m,
+        commands,
+        /^(?:UID )?(?:SELECT|STORE|MOVE|EXPUNGE|APPEND|COPY)\b/m,
       );
-    }
-  },
-);
+    },
+  );
+
+for (const [mode, domain] of [
+  ['att', 'att.net'],
+  ['yahoo', 'yahoo.com'],
+])
+  test(
+    mode +
+      ' MCP move, archive and trash use UID MOVE over TLS without deletion fallback',
+    { timeout: 15000 },
+    async (t) => {
+      const transcript = await startMailbox(t, 'imap.mail.' + domain);
+      const server = tools(
+        {
+          name: 'fixture',
+          modes: { move: 'allow', archive: 'allow', trash: 'allow' },
+        },
+        { MAIL_MODE: mode, MAIL_USER: 'fixture@' + domain, MAIL_KEY: 'dummy' },
+        undefined,
+        {},
+      );
+      const client = new Client({ name: 'test', version: '1' });
+      const [left, right] = InMemoryTransport.createLinkedPair();
+      t.after(async () => {
+        await client.close();
+        await server.close();
+      });
+      await server.connect(left);
+      await client.connect(right);
+      for (const [action, folder] of [
+        ['move', 'Test'],
+        ['archive', 'Archive'],
+        ['trash', 'Trash'],
+      ]) {
+        transcript.length = 0;
+        const result = await client.callTool({
+          name: 'mail_' + action,
+          arguments: { id: '47:712', ...(action === 'move' ? { folder } : {}) },
+        });
+        assert.ok(!result.isError, JSON.stringify(transcript));
+        assert.equal(JSON.parse(result.content[0].text).result.folder, folder);
+        const moves = transcript.filter((c) => c.startsWith('UID MOVE '));
+        assert.deepEqual(
+          moves.map((c) => c.replaceAll('"', '')),
+          ['UID MOVE 712 ' + folder],
+        );
+        assert.doesNotMatch(
+          transcript.join('\n'),
+          /^(?:UID )?(?:STORE|EXPUNGE|COPY)\b/m,
+        );
+      }
+    },
+  );
 
 test(
   'large AT&T folder uses read-only UID pagination and decodes UIDFETCH',

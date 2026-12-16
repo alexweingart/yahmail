@@ -3,17 +3,31 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, createHash } from 'node:crypto';
 import { paired } from '../lib/pair.js';
 const origin = 'https://example.com';
-for (const [name, redirect_uri] of [
+for (const [name, redirect_uri, mode] of [
   ['chatgpt', 'https://chatgpt.com/connector_platform_oauth_redirect'],
   ['claude', 'https://claude.ai/api/mcp/auth_callback'],
-]) {
+].flatMap(([name, uri]) => [
+  [name, uri, 'demo'],
+  [name, uri, 'yahoo'],
+])) {
   test(
-    name + ' pairing, PKCE, rotation, replay, policy binding and revocation',
+    mode +
+      ' ' +
+      name +
+      ' pairing, PKCE, rotation, replay, policy binding and revocation',
     async () => {
       const { publicKey, privateKey } = generateKeyPairSync('ed25519');
       const env = {
         AUTH_MODE: 'paired',
-        MAIL_MODE: 'demo',
+        MAIL_MODE: mode,
+        ...(mode === 'yahoo'
+          ? {
+              MAIL_USER: 'fixture@yahoo.com',
+              MAIL_KEY: 'synthetic',
+              HIDE_CODES: 'block',
+              HIDE_FINANCIAL: 'block',
+            }
+          : {}),
         MAIL_FOLDER: 'YahMail Test',
         PAIR_SECRET: 'a'.repeat(64),
         PUBLIC_ORIGIN: origin,
@@ -100,6 +114,11 @@ for (const [name, redirect_uri] of [
         db,
       );
       await assert.rejects(switched.access(bearer));
+      if (mode === 'yahoo') {
+        const changed = paired({ ...env, HIDE_CODES: 'off' }, db);
+        await assert.rejects(changed.access(bearer));
+        assert.equal((await p.access(bearer)).env.MAIL_MODE, 'yahoo');
+      }
       const refresh = {
         client_id,
         refresh_token: t.refresh_token,
@@ -116,3 +135,50 @@ for (const [name, redirect_uri] of [
     },
   );
 }
+
+test('Yahoo pairing validates provider and credentials and confines writes to INBOX', () => {
+  const env = {
+    AUTH_MODE: 'paired',
+    PUBLIC_ORIGIN: origin,
+    MAIL_MODE: 'yahoo',
+    MAIL_USER: 'owner@yahoo.com',
+    MAIL_KEY: 'synthetic',
+    MAIL_FOLDER: 'YahMail Test',
+    PAIR_SECRET: 'a'.repeat(64),
+    PAIR_ACTIONS: 'native',
+    PAIR_ACTION_KEY: 'test',
+    HIDE_CODES: 'block',
+    HIDE_FINANCIAL: 'block',
+  };
+  for (const invalid of [
+    { MAIL_MODE: 'imap' },
+    { MAIL_MODE: 'att' },
+    { MAIL_USER: 'owner@ATT.NET' },
+    { MAIL_USER: 'missing-domain' },
+    { MAIL_KEY: ' ' },
+    { MAIL_FOLDER: 'Spam' },
+    { HIDE_CODES: undefined },
+    { HIDE_FINANCIAL: 'invalid' },
+  ])
+    assert.throws(() => paired({ ...env, ...invalid }));
+  for (const user of [
+    'owner@yahoo.com',
+    'owner@yahoo.co.uk',
+    'owner@ymail.com',
+  ]) {
+    const api = paired({ ...env, MAIL_USER: user });
+    assert.deepEqual(api.discovery.scopes_supported, [
+      'mail.search',
+      'mail.read',
+      'offline_access',
+    ]);
+  }
+  const inbox = { ...env, MAIL_FOLDER: 'INBOX' };
+  assert.ok(paired(inbox).discovery.scopes_supported.includes('mail.send'));
+  for (const disabled of [{ PAIR_ACTIONS: undefined }, { PAIR_ACTION_KEY: '' }])
+    assert.ok(
+      !paired({ ...inbox, ...disabled }).discovery.scopes_supported.includes(
+        'mail.send',
+      ),
+    );
+});

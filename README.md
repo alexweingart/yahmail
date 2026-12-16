@@ -12,7 +12,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 - **Explore the dashboard** with `npm ci --ignore-scripts` and `npm run dashboard` on Node 24. Open [the local dashboard](http://127.0.0.1:8787/) and choose **Explore with sample data**. No email or admin key is needed for the simulation.
 - **Set up a mailbox** with the [dashboard guide](docs/dashboard.md). Start with a test account and a dedicated folder.
-- **Connect ChatGPT and Claude to one AT&T mailbox** with [single-owner OAuth pairing](docs/paired.md). This deployment uses private Vercel Blob storage. The OAuth connection is between the assistant and YahMail. The server signs in to AT&T with a dedicated secure mail key.
+- **Connect ChatGPT and Claude to one Yahoo or AT&T mailbox** with [single-owner OAuth pairing](docs/paired.md). This deployment uses private Vercel Blob storage. The OAuth connection is between the assistant and YahMail. The server signs in with a dedicated Yahoo app password or AT&T secure mail key. You do not need a separate OAuth provider.
 - **Host the managed dashboard on Vercel** using the [deployment guide](docs/deploy.md). The button below starts Vercel’s clone flow. It requires three configuration values and a dedicated Upstash Redis database.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail&env=ADMIN_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envLink=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fdeploy.md)
@@ -42,7 +42,7 @@ Use **Off** or **Enabled** to limit each tool. ChatGPT and Claude control when t
 | If you need… | Consider | What you trade off with YahMail |
 | --- | --- | --- |
 | Read-only search across several accounts | [imap-mcp](https://github.com/LeeFlannery/imap-mcp) | YahMail supports multiple accounts through separate connections. It has no combined search. |
-| A browser dashboard and built-in OAuth sign-in on Vercel | [GPTmail](https://github.com/ozandikici/GPTmail) | YahMail has a permissions dashboard. YahMail’s managed dashboard supports keys or external OAuth. Single-owner AT&T pairing is a separate deployment mode. |
+| A browser dashboard and built-in OAuth sign-in on Vercel | [GPTmail](https://github.com/ozandikici/GPTmail) | YahMail has a permissions dashboard. YahMail’s managed dashboard supports keys or external OAuth. Single-owner Yahoo and AT&T pairing is a separate deployment mode. |
 | A read-only default with the option to send later | [Classic Mail MCP](https://github.com/kapitelh/classic-mail-mcp) | YahMail dashboard grants enable organization tools by default. Choose Read only if needed. |
 | A managed service, multiple inboxes or scheduled sending | [MCPEmails](https://github.com/Albretsen/MCPEmails) | You operate YahMail yourself and control the deployment and its credentials. |
 

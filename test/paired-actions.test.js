@@ -6,12 +6,17 @@ import { tools } from '../lib/tools.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
-for (const [name, redirect_uri] of [
+for (const [name, redirect_uri, mode, domain] of [
   ['claude', 'https://claude.ai/api/mcp/auth_callback'],
   ['chatgpt', 'https://chatgpt.com/connector_platform_oauth_redirect'],
-]) {
+].flatMap(([name, uri]) => [
+  [name, uri, 'att', 'att.net'],
+  [name, uri, 'yahoo', 'yahoo.com'],
+])) {
   test(
-    name +
+    mode +
+      ' ' +
+      name +
       ' fresh paired grant, signed consent, native permissions and revocation',
     async (t) => {
       const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -25,9 +30,9 @@ for (const [name, redirect_uri] of [
           .toString('base64url'),
 
         PAIR_SECRET: 'b'.repeat(64),
-        MAIL_MODE: 'att',
+        MAIL_MODE: mode,
         MAIL_FOLDER: 'INBOX',
-        MAIL_USER: 'test@att.net',
+        MAIL_USER: 'test@' + domain,
         MAIL_KEY: 'synthetic-only',
         HIDE_CODES: 'true',
         HIDE_FINANCIAL: 'true',
@@ -81,11 +86,18 @@ for (const [name, redirect_uri] of [
       await assert.rejects(
         paired({ ...env, PAIR_ACTIONS: 'off' }).access('Bearer ' + token),
       );
+      await assert.rejects(
+        paired({ ...env, MAIL_USER: 'another@' + domain }).access(
+          'Bearer ' + token,
+        ),
+      );
       const calls = [];
       const server = tools(
         session.client,
         session.env,
         async (cfg, action) => {
+          assert.equal(cfg.host, 'imap.mail.' + domain);
+          assert.equal(cfg.user, env.MAIL_USER);
           calls.push(action);
           return { action };
         },
@@ -138,7 +150,7 @@ for (const [name, redirect_uri] of [
         return JSON.parse(r.content[0].text);
       };
       const msg = {
-        to: 'test@att.net',
+        to: env.MAIL_USER,
         subject: 'sample',
         text: 'private body',
       };
