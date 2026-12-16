@@ -6,7 +6,7 @@ Use this guide for one owner managing assistant keys in the dashboard. The servi
 
 Use the [Deploy Button](https://vercel.com/docs/deploy-button) to clone YahMail into your own Git account. It prompts for the three required settings below. Keep your copy private and review changes before deploying them with your credentials. Never add mailbox credentials to Git.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail&env=ADMIN_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envLink=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fdeploy.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail&env=ADMIN_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envLink=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fdeploy.md)
 
 Keep the repository root as the project root. Choose **Other** for the framework, Node.js 24, no custom build command and `public` for static output. Keep the API functions and rewrites in `vercel.json`.
 

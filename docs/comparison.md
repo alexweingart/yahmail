@@ -32,12 +32,12 @@ Both support generic IMAP. For [AT&T](https://www.att.com/support/article/email-
 
 ## Naming and release
 
-[MailCP](https://github.com/Napreth/MailCP), [another MailCP](https://github.com/WilliamFriconneau/mailcp) and [badlogic/mailcp](https://github.com/badlogic/mailcp) already use the suggested name. Yahoo MCP could imply provider affiliation and excludes other IMAP hosts. The project is called YahMail MCP by Weingart Labs. Check trademarks and package availability before release.
+[MailCP](https://github.com/Napreth/MailCP), [another MailCP](https://github.com/WilliamFriconneau/mailcp) and [badlogic/mailcp](https://github.com/badlogic/mailcp) already use the suggested name. Yahoo MCP could imply provider affiliation and excludes other IMAP hosts. The project is called YahMail MCP by Alex Weingart. Check trademarks and package availability before release.
 
 Contribute an AT&T example upstream once verified if maintaining a separate project stops being worthwhile. A fork of GPTmail would be preferable if a dashboard, integrated sign-in and write actions become central. For this narrower scope, the prototype uses original code with a locked npm dependency tree.
 
 ### Publisher and search results
 
-Weingart Labs maintains YahMail MCP. [YMail MCP](https://github.com/saikiransalama/ymail-mcp-cloud) already targets Yahoo Mail and Claude. [Another YMail MCP](https://github.com/sln-dns/ymail-mcp) targets Yandex. [YaMail MCP for Yandex](https://glama.ai/mcp/servers/dreamcatchered/yamail-mcp) has a similar name and serves a different provider. Include the publisher in search results and package identifiers to reduce confusion.
+Alex Weingart maintains YahMail MCP. [YMail MCP](https://github.com/saikiransalama/ymail-mcp-cloud) already targets Yahoo Mail and Claude. [Another YMail MCP](https://github.com/sln-dns/ymail-mcp) targets Yandex. [YaMail MCP for Yandex](https://glama.ai/mcp/servers/dreamcatchered/yamail-mcp) has a similar name and serves a different provider. Include the publisher in search results and package identifiers to reduce confusion.
 
 Use provider names descriptively in documentation and identify tested providers separately. [Yahoo's brand guidelines](https://legal.yahoo.com/us/en/yahoo/permissions/requests/index.html) address variants as well as the Yahoo name. This project is independent of Yahoo and AT&T.
