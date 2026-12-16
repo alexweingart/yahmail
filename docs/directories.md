@@ -21,7 +21,7 @@ If a provider declines a use, exclude that use from the release plan. If a direc
 
 ## Name and icon
 
-Use **YahMail** as the listing name and **Weingart Labs** as the intended publisher, subject to identity verification. Use [the square 512 px PNG](../public/yahmail.png) for the listing and composer. The [SVG](../public/yahmail.svg) is the source artwork. YahMail already advertises the PNG in MCP server metadata when configured with an exact HTTPS `PUBLIC_ORIGIN`. Clients control icon display. A new listing may require a new connection. It does not guarantee a change to existing custom connectors.
+Use **YahMail** as the listing name and **Alex Weingart** as the intended publisher, subject to identity verification. Use [the square 512 px PNG](../public/yahmail.png) for the listing and composer. The [SVG](../public/yahmail.svg) is the source artwork. YahMail already advertises the PNG in MCP server metadata when configured with an exact HTTPS `PUBLIC_ORIGIN`. Clients control icon display. A new listing may require a new connection. It does not guarantee a change to existing custom connectors.
 
 ## Draft listing
 

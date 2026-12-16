@@ -1,10 +1,10 @@
 <img src="public/yahmail.png" width="72" alt="YahMail">
 
-# YahMail MCP by Weingart Labs
+# YahMail MCP by [Alex Weingart](https://github.com/alexweingart)
 
 A self-hosted MCP server for searching, organizing and sending mail with per-action permissions. Designed for Yahoo Mail and AT&T Mail, with a setup wizard, per-mailbox filters and expiring assistant permissions.
 
-**Experimental, self-hosted software.** A private AT&T deployment has been used for read-only mailbox audits and small synthetic PDF uploads through ChatGPT and Claude. The test suite uses simulated providers for writes. Standalone Yahoo accounts, external identity providers and every host or mobile client combination have not been verified live. Weingart Labs is independent of Yahoo and AT&T.
+**Experimental, self-hosted software.** A private AT&T deployment has been used for read-only mailbox audits and small synthetic PDF uploads through ChatGPT and Claude. The test suite uses simulated providers for writes. Standalone Yahoo accounts, external identity providers and every host or mobile client combination have not been verified live. YahMail is independent of Yahoo and AT&T.
 
 **Before connecting mail**, review the [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Start with the synthetic demo, then a dedicated folder and read-only access. No developer approval or independent security audit is claimed.
 
@@ -15,7 +15,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 - **Connect ChatGPT and Claude to one Yahoo or AT&T mailbox** with [single-owner OAuth pairing](docs/paired.md). This deployment uses private Vercel Blob storage. The OAuth connection is between the assistant and YahMail. The server signs in with a dedicated Yahoo app password or AT&T secure mail key. You do not need a separate OAuth provider.
 - **Host the managed dashboard on Vercel** using the [deployment guide](docs/deploy.md). The button below starts Vercel’s clone flow. It requires three configuration values and a dedicated Upstash Redis database.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail&env=ADMIN_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envLink=https%3A%2F%2Fgithub.com%2Fweingart-labs%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fdeploy.md)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail&env=ADMIN_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envLink=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fdeploy.md)
 
 ## What can an assistant do?
 
