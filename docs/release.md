@@ -1,0 +1,10 @@
+# Preparing a source release
+
+Publish from a reviewed, clean source snapshot. A private development repository may contain personal author addresses or sensitive historical files even if its current tree is clean. Never make a repository public as a substitute for reviewing its history.
+
+1. Document the decision on distributing code and setup instructions separately from [assistant listings](directories.md) and operating a hosted service. Review `git status --short`, the exact commit, the license, provider restrictions, dependency licenses and security reporting channel. Confirm the public repository name and update any deployment links before launch. Do not claim endorsement or approval.
+2. In a fresh checkout, run the [contributor checks](../CONTRIBUTING.md). Run `gitleaks git --log-opts="--all" --redact` locally with Gitleaks 8. Review commit metadata separately. Rotate any exposed credentials before proceeding.
+3. Build a source archive with `git archive --format=zip --prefix=yahmail-mcp/ HEAD > ../yahmail-mcp.zip`. Inspect and unpack the archive into a new directory. Repeat the tests and scan the extracted tree with `gitleaks dir --redact`. Check the ZIP checksum with `shasum -a 256 ../yahmail-mcp.zip`.
+4. If the development history contains personal data, initialize a new repository from the reviewed archive using a no-reply author address. Preserve the MIT notice and attribution. Keep the original repository private. Review the target and visibility before publishing.
+5. Use a dedicated public source repository with no production credentials or Vercel integration. Enable private vulnerability reporting, protected branches, review of workflow changes, secret scanning and push protection where available. Require the verification workflow before merging. Never run untrusted contributor code with deployment secrets.
+6. Verify release links, obtain maintainer approval and publish only the reviewed files. A source release does not grant permission to operate a hosted service or share mailbox data. Check [provider policies](hosting.md#yahoo-developer-access) separately.

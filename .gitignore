@@ -1,0 +1,16 @@
+node_modules/
+.env*
+!.env.example
+.vercel/
+*.log
+.DS_Store
+*.pem
+*.key
+coverage/
+.secrets/
+*.eml
+*.mbox
+*.p12
+*.pfx
+*.har
+*.zip

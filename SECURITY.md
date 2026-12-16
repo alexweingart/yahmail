@@ -1,0 +1,32 @@
+# Security and release checklist
+
+This project is experimental. It has not received an independent security audit.
+
+## Reporting a concern
+
+Use **Security → Report a vulnerability** in the GitHub repository when available. If it is unavailable, ask the maintainer for a private channel without describing the problem publicly. Use only synthetic examples. Never include real email, secrets, screenshots of mail or identifying logs. If credentials may have leaked, revoke provider credentials and assistant grants and rotate the affected deployment secrets.
+
+## What leaves your mailbox
+
+- The deployment authenticates to the provider with a broad credential. A host administrator could read that credential. The server processes selected mail in memory and may receive matching headers, both message bodies and attachments before applying filters.
+- A connected assistant can receive search metadata, decoded text and requested files according to the grant. The assistant and hosting provider have their own retention policies. No language model is embedded in YahMail. Email, attachments and tool results are untrusted input.
+- The managed dashboard stores encrypted settings locally or in a dedicated Redis database. Single-owner pairing uses private Blob storage for OAuth markers, provider cooldown timing and encrypted temporary file uploads. See [upload retention](docs/content.md#larger-files-on-paired-deployments).
+- External images require an explicit trusted host and image request. A fetch may identify the recipient to a sender. Redact mode restricts these requests and original file access. Filters can miss sensitive content. Do not rely on masking as a security boundary.
+- Client labels, actions, timestamps and outcomes can appear in application logs. Keep labels non-identifying. Check platform logging and storage separately. Never enable mail protocol debug logging against live mail.
+
+## Before releasing or connecting private mail
+
+- Confirm provider terms and approval for the intended data flow. Document which assistant receives which fields.
+- Review dependencies, run npm ci --ignore-scripts, npm test and npm audit. Inspect tracked files and history for secrets. Verify the chosen license and name.
+- Keep production deployments separate from untrusted pull requests. Restrict deployment administrators, enforce MFA and rate limits, review provider logging and test revocation on old URLs.
+- Exercise real identity-provider registration, redirect, consent, token expiry and denial flows. External OAuth mode validates access tokens. Paired mode also issues and rotates refresh tokens. Keep all tokens and passwords out of conversations.
+- Check real IMAP folder boundaries with a disposable mailbox. A compromised host could use the broad mailbox credential directly. Read-only controls apply to calls through this implementation.
+- Keep agent actions supervised. A malicious message may contain persuasive instructions or a tracking link. Treat all results as data and require independent approval for external actions.
+
+## Dashboard
+
+Use a random admin secret of at least 32 bytes. Anyone holding it can change grants and decrypt stored settings. Keep the production store private and dedicated to one installation. Never deploy the local .secrets directory. See [storage and recovery](docs/dashboard.md#storage-and-recovery). Enforce rate limits upstream. The privacy filters are best-effort and do not replace a dedicated folder.
+
+## Action permissions
+
+New dashboard grants enable all nine mailbox actions. Paired writers may also have an upload tool. Use read-only grants where possible. Set consequential actions to Always ask in the assistant. Anyone with a valid write token can call authorized tools directly without a prompt. Keep tokens and the settings key out of chat. See [native permissions](docs/consent.md).
