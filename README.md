@@ -6,7 +6,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 **Experimental, self-hosted software.** A private AT&T deployment has been used for read-only mailbox audits and small synthetic PDF uploads through ChatGPT and Claude. The test suite uses simulated providers for writes. Standalone Yahoo accounts, external identity providers and every host or mobile client combination have not been verified live. YahMail is independent of Yahoo and AT&T.
 
-**Before connecting mail**, review the [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Start with the synthetic demo, then a dedicated folder and read-only access. No developer approval or independent security audit is claimed.
+**Before connecting mail**, review the [privacy policy](PRIVACY.md), [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Start with the synthetic demo, then a dedicated folder and read-only access. No developer approval or independent security audit is claimed.
 
 ## Get started
 
