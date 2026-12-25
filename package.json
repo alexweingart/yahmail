@@ -8,7 +8,8 @@
     "grant": "node scripts/grant.js",
     "check-att": "node scripts/check-att.js",
     "dashboard": "node scripts/dashboard.js",
-    "check-private": "node scripts/check-private.js"
+    "check-private": "node scripts/check-private.js",
+    "build": "node build-mail.cjs"
   },
   "license": "MIT",
   "type": "module",
@@ -41,5 +42,8 @@
       "htmlparser2": "10.1.0"
     },
     "domutils": "4.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
