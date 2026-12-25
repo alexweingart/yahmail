@@ -1,6 +1,6 @@
 {
   "name": "@weingart-labs/yahmail-mcp",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Self-hosted MCP tools for Yahoo and AT&T Mail with native client confirmations",
   "scripts": {
     "test": "node --test",
@@ -39,6 +39,7 @@
     },
     "sanitize-html": {
       "htmlparser2": "10.1.0"
-    }
+    },
+    "domutils": "4.1.2"
   }
 }
