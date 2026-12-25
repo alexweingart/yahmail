@@ -323,3 +323,17 @@ test('only public HTTPS image hosts can be selected and redirects are rejected',
   );
   assert.equal(contacted, true);
 });
+
+test('nested newsletter tables preserve text, entities and inline emphasis', async () => {
+  const row = '<table><tbody><tr><td>';
+  const end = '</td></tr></tbody></table>';
+  const r = await read(alternative(
+    row.repeat(8) +
+    '<p>Library &amp; garden <strong>opening hours</strong> for Saturday.</p>' +
+    '<script>doNotInclude()</script>' + end.repeat(8)
+  ));
+  assert.equal(r.bodySource, 'html');
+  assert.match(r.text, /Library & garden\s+opening hours\s+for Saturday/i);
+  assert.doesNotMatch(r.text, /doNotInclude/);
+  assert.equal(r.unread, true);
+});

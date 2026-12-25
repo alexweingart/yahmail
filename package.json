@@ -1,6 +1,6 @@
 {
   "name": "@weingart-labs/yahmail-mcp",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Self-hosted MCP tools for Yahoo and AT&T Mail with native client confirmations",
   "scripts": {
     "test": "node --test",
@@ -8,7 +8,8 @@
     "grant": "node scripts/grant.js",
     "check-att": "node scripts/check-att.js",
     "dashboard": "node scripts/dashboard.js",
-    "check-private": "node scripts/check-private.js"
+    "check-private": "node scripts/check-private.js",
+    "build": "node build-mail.cjs"
   },
   "license": "MIT",
   "type": "module",
@@ -39,6 +40,10 @@
     },
     "sanitize-html": {
       "htmlparser2": "10.1.0"
-    }
+    },
+    "domutils": "4.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

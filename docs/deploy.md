@@ -1,5 +1,9 @@
 # Deploy YahMail on Vercel
 
+## HTML parser compatibility
+
+Use Node 24 and install development dependencies at build time. Keep the repository's Vercel build command enabled. It runs `npm run build` to bundle the pinned ESM-only domutils into a CommonJS entry for htmlparser2. The build writes only to the installed dependency directory. Repeat it after a clean install on hosts that disable loading ESM through require. Test with `node --no-experimental-require-module --test` before deployment. Verify that an unsigned POST to the canonical /mcp endpoint returns HTTP 401 before connecting a mailbox.
+
 Use this guide for one owner managing assistant keys in the dashboard. The service runs on demand even when your computer is off. Try the [local synthetic demo](../README.md#try-it-without-your-email-credentials) before deploying. You need a Vercel account, an empty Upstash Redis database and a password manager. Review the plan and billing prompts before creating resources.
 
 ## 1. Choose the source

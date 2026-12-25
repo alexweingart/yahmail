@@ -24,4 +24,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node --check public/app.js
       - run: npm test
+      - run: npm run build
+      - run: node --no-experimental-require-module --test
       - run: npm audit --audit-level=moderate
