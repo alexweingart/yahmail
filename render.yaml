@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: yahmail
+    runtime: node
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev --ignore-scripts && npm run build
+    startCommand: node hosting/server.js
+    healthCheckPath: /healthz
+    disk:
+      name: state
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: AUTH_MODE
+        value: paired
+      - key: MAIL_MODE
+        value: demo
+      - key: YAHMAIL_DATA
+        value: /var/data
+      - key: YAHMAIL_BIND
+        value: "0.0.0.0"

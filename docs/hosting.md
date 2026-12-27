@@ -1,5 +1,7 @@
 # Hosting and mailbox access
 
+For a single-owner server without Vercel, [deploy with persistent SQLite](portable.md) on Render, Railway, Fly.io, Docker Compose or a Linux host.
+
 ## Start on Vercel for personal use
 
 The dashboard uses a dedicated Upstash Redis store for encrypted settings on Vercel. Include its costs in addition to the compute estimates below. Private organization Git imports need an eligible Vercel team. See the [deployment guide](deploy.md).

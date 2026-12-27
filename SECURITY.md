@@ -10,7 +10,7 @@ Use **Security → Report a vulnerability** in the GitHub repository when availa
 
 - The deployment authenticates to the provider with a broad credential. A host administrator could read that credential. The server processes selected mail in memory and may receive matching headers, both message bodies and attachments before applying filters.
 - A connected assistant can receive search metadata, decoded text and requested files according to the grant. The assistant and hosting provider have their own retention policies. No language model is embedded in YahMail. Email, attachments and tool results are untrusted input.
-- The managed dashboard stores encrypted settings locally or in a dedicated Redis database. Single-owner pairing uses private Blob storage for OAuth markers, provider cooldown timing and encrypted temporary file uploads. See [upload retention](docs/content.md#larger-files-on-paired-deployments).
+- The managed dashboard stores encrypted settings locally or in a dedicated Redis database. Single-owner pairing uses private Vercel Blob storage or a [private SQLite volume](docs/portable.md) for OAuth markers, provider cooldown timing and encrypted temporary file uploads. See [upload retention](docs/content.md#larger-files-on-paired-deployments).
 - External images require an explicit trusted host and image request. A fetch may identify the recipient to a sender. Redact mode restricts these requests and original file access. Filters can miss sensitive content. Do not rely on masking as a security boundary.
 - Client labels, actions, timestamps and outcomes can appear in application logs. Keep labels non-identifying. Check platform logging and storage separately. Never enable mail protocol debug logging against live mail.
 
