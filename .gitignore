@@ -14,3 +14,5 @@ coverage/
 *.pfx
 *.har
 *.zip
+*.sqlite
+*.sqlite-*

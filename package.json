@@ -9,7 +9,8 @@
     "check-att": "node scripts/check-att.js",
     "dashboard": "node scripts/dashboard.js",
     "check-private": "node scripts/check-private.js",
-    "build": "node build-mail.cjs"
+    "build": "node build-mail.cjs",
+    "host": "node hosting/server.js"
   },
   "license": "MIT",
   "type": "module",

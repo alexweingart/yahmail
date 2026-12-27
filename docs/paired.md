@@ -2,6 +2,8 @@
 
 Use one private deployment per mailbox. YahMail issues separate OAuth grants to ChatGPT and Claude. The server signs in to the mail provider with a dedicated credential. This setup needs no external OAuth service. It does not use Yahoo's OAuth sign-in page.
 
+For **Render, Railway, Fly.io, Docker Compose or plain Node.js**, start with the [portable setup](portable.md). It replaces steps 1–3 below and uses SQLite on a persistent disk instead of Vercel Blob. The pairing and permission steps are the same.
+
 ## Choose a mailbox
 
 | Mail service | `MAIL_MODE` | `MAIL_USER` | `MAIL_KEY` |
@@ -43,7 +45,7 @@ PAIR_SECRET=<64 lowercase hex characters>
 
 Keep the original registration key and folder settings. Run the pairing helper again. Use its newly printed public value for `PAIR_ACTION_KEY` and set `PAIR_ACTIONS=native`. Redeploy and reconnect each client. Sign only the request for the actions you intend to grant. Refreshing a read-only grant cannot add writes. Close the helper when finished.
 
-Set [confirmation preferences](consent.md) in each assistant. All authorized actions can execute immediately. The test folder always stays read-only. Private Blob stores approval, redemption and revocation markers, cooldown state and [temporary encrypted uploads](content.md#larger-files-on-paired-deployments). Monitor usage and keep the store available.
+Set [confirmation preferences](consent.md) in each assistant. All authorized actions can execute immediately. The test folder always stays read-only. Private Blob or the portable SQLite database stores approval, redemption and revocation markers, cooldown state and [temporary encrypted uploads](content.md#larger-files-on-paired-deployments). Monitor usage and keep the store available.
 
 ## Revoke access
 

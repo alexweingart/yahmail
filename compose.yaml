@@ -1,0 +1,16 @@
+services:
+  yahmail:
+    build: .
+    restart: unless-stopped
+    env_file: .env.host
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - state:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=32m
+volumes:
+  state:

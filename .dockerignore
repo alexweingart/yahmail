@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!build-mail.cjs
+!hosting/*.js
+!api/*.js
+!lib/*.js
