@@ -1,3 +1,4 @@
+import { clientTitles, clientNotice } from '../lib/clients.js';
 import { runtime } from '../lib/browser.js';
 import { writeScopes } from '../lib/paired-actions.js';
 import { paired, PairingApprovalRequired } from '../lib/pair.js';
@@ -48,6 +49,7 @@ export default async function handler(req, res) {
         }
       }
       const { ticket, name, id, label, scope, actions } = oauth.start(request);
+      const notice = clientNotice(name, request.redirect_uri);
       // A previously registered client may still ask for its original scopes.
       // The optional owner choice needs an independent signature and POST.
       const extra =
@@ -76,7 +78,7 @@ export default async function handler(req, res) {
           (extra ? 600 : 0) +
           attrs,
       ]);
-      const heading = `Connect ${name === 'claude' ? 'Claude' : 'ChatGPT'} to YahMail`;
+      const heading = `Connect ${clientTitles.get(name)} to YahMail`;
       const permissions = [
         scope.includes('mail.search') && 'Search message headers',
         scope.includes('mail.read') && 'Read message bodies',
@@ -85,24 +87,21 @@ export default async function handler(req, res) {
       const description = actions.length
         ? 'Mail actions can run as soon as the assistant submits them.'
         : 'This connection can search or read mail, according to the permissions below.';
-      return sendPairingPage(res, heading, `
+      return sendPairingPage(res, heading, `${notice}
         <p><strong>${actions.length ? 'Mailbox actions' : 'Read-only'}</strong> · ${label} · up to 30 days</p>
         <p>${description}</p>
+        ${env.browserApproval ? `<p>Verification code filter ${env.HIDE_CODES==='block'?'on':'off'} · Financial mail filter ${env.HIDE_FINANCIAL==='block'?'on':'off'}. Retrieved mail goes to this assistant.</p>` : ''}
         <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
         <p>Continue only if you started this connection in your own account.</p>
-        ${env.browserApproval ? `<form method="post" action="/api/oauth/finish">
-          <input type="hidden" name="request" value="${id}">
-          <label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin: .4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
-          <p>Check the domain against your Vercel project before entering the owner key. Never enter your email password here.</p>
-          <button>Allow read-only access</button></form>` :
+        ${env.browserApproval ? ownerForm(id, '/api/oauth/finish',actions.length>0) :
           approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
           <p>Authorize mark, move, archive, draft, send, reply and Trash.
           Actions run as soon as the assistant submits them.</p>
-          ${approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
+          ${env.browserApproval ? ownerForm(extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
         </details>` : ''}
         <p>Close this tab to cancel. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
-      `);
+      `, 200, request.redirect_uri);
 
     }
     if (req.method !== 'POST' || Number(req.headers['content-length']) > 16384)
@@ -127,7 +126,7 @@ export default async function handler(req, res) {
       try {
         let proof;
         if (env.browserApproval) {
-          if (wantsActions || req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded')
+          if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded')
             throw Error();
           proof = typeof req.body === 'string' || Buffer.isBuffer(req.body)
             ? params(new URLSearchParams(req.body.toString())) : req.body;
@@ -182,4 +181,13 @@ export default async function handler(req, res) {
   } catch {
     return send({ error: 'invalid_request' }, 400);
   }
+}
+
+function ownerForm(id, action, changes) {
+  return `<form method="post" action="${action}">
+  <input type="hidden" name="request" value="${id}">
+  <label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+  <p>Check the domain against your Vercel project. Never enter your email password here.</p>
+  ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I authorize the listed actions. They can run immediately.</label></p>':''}
+  <button>${changes?'Allow listed actions':'Allow read-only access'}</button></form>`;
 }

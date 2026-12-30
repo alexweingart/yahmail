@@ -8,6 +8,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 for (const [name, redirect_uri, mode, domain] of [
   ['claude', 'https://claude.ai/api/mcp/auth_callback'],
+  ['local', 'http://127.0.0.1:58721/callback'],
+  ['local', 'http://localhost:6274/oauth/callback'],
+  ['hosted', 'https://assistant.example.org/oauth/return'],
   ['chatgpt', 'https://chatgpt.com/connector_platform_oauth_redirect'],
 ].flatMap(([name, uri]) => [
   [name, uri, 'att', 'att.net'],
@@ -22,6 +25,7 @@ for (const [name, redirect_uri, mode, domain] of [
       const { publicKey, privateKey } = generateKeyPairSync('ed25519');
       const env = {
         AUTH_MODE: 'paired',
+        PAIR_HTTPS_CALLBACKS: 'https://assistant.example.org/oauth/return',
         PUBLIC_ORIGIN: 'https://example.org',
         PAIR_ACTIONS: 'native',
         PAIR_PUBLIC_KEY: 'old',

@@ -17,7 +17,7 @@ export default async function setup(req,res) {
     if (!matchesOwner(env,input?.owner))
       return reply(401,{error:'Check the owner key you saved in Vercel.'});
     const current = await readBox(env);
-    if (current) return reply(200,{ready:true,email:current.user});
+    if (current) return reply(200,{ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
     if (input.action === 'check') return reply(200,{ready:false});
     if (input.action !== 'connect') return reply(400,{error:'Invalid step.'});
     let box;
@@ -31,7 +31,7 @@ export default async function setup(req,res) {
       return reply(422,{error:'Could not open INBOX. Check the email and dedicated mail credential. If the provider is busy, wait before trying again.'});
     }
     await saveBox(env,box);
-    return reply(200,{ready:true,email:box.user});
+    return reply(200,{ready:true,email:box.user,access:box.preferences?.access ?? 'read'});
   } catch {
     return reply(503,{error:'Check that your private Blob store is connected to Production, then redeploy. Reopen setup to check the saved state.'});
   }

@@ -54,7 +54,7 @@ export function install(view, info) {
     submit(async f => {
       owner = f.owner;
       const state = await send({action:'check'});
-      if (state.ready) return ready(state.email);
+      if (state.ready) return ready(state.email,state.access);
       timer = setTimeout(() => location.reload(), 600000);
       address();
     });
@@ -81,32 +81,49 @@ export function install(view, info) {
     const url = att ? 'https://www.att.com/support/article/email-support/KM1240308/' : 'https://login.yahoo.com/account/security';
     shell(2,'Verify your inbox',`
       <p><strong id="email"></strong> <button id="edit" class="link">Edit</button></p>
-      <a href="${url}" target="_blank" rel="noreferrer">Get a dedicated ${label} ↗</a>
-      <form><label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128"></label>
-      <p class="sub">Never use your regular password. This credential can access more than the assistant. Your project will check INBOX and store the credential encrypted in your private Blob store.</p>
-      <p class="sub">Assistant access is read-only. Sign-in code and financial filters are on. Selected mail can reach your assistant. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
+      <form>
+      <fieldset><legend>Inbox access</legend>
+      <label><input type="radio" name="access" value="write" checked> Read and write</label>
+      <p class="sub">Search, read, mark, move, archive, draft, send, reply and move to Trash. Approved actions can run immediately.</p>
+      <label><input type="radio" name="access" value="read"> Read only</label>
+      <p class="sub">Search and read messages.</p></fieldset>
+      <fieldset><legend>Privacy filters</legend>
+      <label><input type="checkbox" name="codes"> Hide verification codes</label>
+      <label><input type="checkbox" name="financial"> Hide financial messages</label>
+      <p class="sub">Unchecked categories can reach your assistant. Filters can miss sensitive mail.</p></fieldset>
+      <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
+      <details><summary>Help me get a key</summary>
+      <p>${att?'In myAT&amp;T, open Profile → Sign-in info → Secure mail key. Select your address and add a key named YahMail.':'In Yahoo Account Security, choose External connections → Create app password. Name it YahMail.'} Copy the key and return here.</p>
+      <a href="${url}" target="_blank" rel="noreferrer">Open ${att?'AT&amp;T instructions':'Yahoo Account Security'} ↗</a></details>
+      <p class="sub">Never use your regular password. Your private server checks Inbox access without reading messages or sending mail. It encrypts the key in your private Blob store. The key has broader access than your assistant.</p>
+      <p class="sub"><a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
+      <label class="consent"><input type="checkbox" name="consent" required> I approve these permissions and sharing retrieved mail with my assistant.</label>
       <button class="primary" type="submit">Verify and save</button></form>`);
     view.querySelector('#email').textContent = email;
     view.querySelector('#edit').onclick = address;
+    view.querySelectorAll('fieldset').forEach(field=>field.onchange=()=>{
+      view.querySelector('[name=consent]').checked=false;
+    });
     submit(async f => {
       view.querySelector('#edit').disabled = true;
       try {
-        const state = await send({action:'connect',email,key:f.key,yahoo:!att});
-        ready(state.email);
+        const state = await send({action:'connect',email,key:f.key,yahoo:!att,preferences:{access:f.access,codes:!!f.codes,financial:!!f.financial,consent:!!f.consent}});
+        ready(state.email,state.access);
       } finally { const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
     });
   }
-  function ready(user) {
+  function ready(user,access) {
     owner = '';
     clearTimeout(timer);
     shell(3,'Connect an assistant',`
-      <p><strong id="email"></strong> · Read-only</p>
+      <p><strong id="email"></strong> · ${access==='write'?'Read and write':'Read only'}</p>
       <p>Your inbox is configured. Copy your private server address.</p>
       <div class="row"><code id="url"></code><button class="primary" id="copy">Copy URL</button></div>
       <details open><summary>ChatGPT</summary><ol><li>Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">Plugins ↗</a> → Add → Add custom MCP server.</li>
       <li>Name it YahMail. Paste the URL, choose OAuth and leave client credentials blank. Create the plugin, then choose Connect.</li>
-      <li>Verify this domain on the approval page. Enter your owner key and approve read-only access.</li></ol></details>
+      <li>Verify this domain on the approval page. Enter your owner key and review the listed permissions.</li></ol></details>
       <details><summary>Claude</summary><ol><li>Open Claude → Customize → Connectors → Add custom connector.</li><li>Enter YahMail and paste the URL. Leave advanced client credentials blank. Select Connect and approve on this domain with your owner key.</li></ol></details>
+      <details><summary>Other MCP clients</summary><p>Use Streamable HTTP, OAuth and automatic client registration. On this computer, confirm the local callback matches the app you opened. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noreferrer">Client requirements ↗</a></p></details>
       <p class="sub">Try “Find my most recent newsletter.” Access expires after 30 days. Reconnect using your saved owner key.</p>`);
     view.querySelector('#email').textContent = user;
     const endpoint = location.origin + '/mcp';

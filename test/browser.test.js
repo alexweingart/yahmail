@@ -91,3 +91,54 @@ test('one encrypted mailbox, read-only consent tied to this request, token excha
   await api.revoke({client_id,token:tokens.refresh_token});
   await assert.rejects(api.access(header));
 });
+
+test('new one-click setup requires explicit action consent and preserves per-client scopes', async t=>{
+ const original=process.env;
+ const owner=randomBytes(32).toString('hex');
+ const config={...env,YAHMAIL_OWNER_KEY:owner};
+ process.env=config;
+ t.after(()=>{process.env=original});
+ const account={email:'owner@att.net',key:'test-only-credential'};
+ assert.throws(()=>mailbox({...account,preferences:{access:'write',codes:false,financial:false,consent:false}}));
+ const box=mailbox({...account,preferences:{access:'write',codes:false,financial:true,consent:true}});
+ await saveBox(config,box);
+ const live=await runtime({headers},config);
+ assert.equal(live.HIDE_CODES,'off');
+ assert.equal(live.HIDE_FINANCIAL,'block');
+ const api=paired(live);
+ assert(api.discovery.scopes_supported.includes('mail.send'));
+ for (const [redirect_uri,limited] of [['http://127.0.0.1:48765/callback',false],['https://chatgpt.com/connector_platform_oauth_redirect',true]]){
+ const {client_id}=api.register({redirect_uris:[redirect_uri]});
+ const code_verifier=randomBytes(32).toString('base64url');
+ const query=new URLSearchParams({client_id,redirect_uri,response_type:'code',state:'check',code_challenge_method:'S256',
+ code_challenge:createHash('sha256').update(code_verifier).digest('base64url'),...(limited?{scope:'mail.search mail.read offline_access'}:{})});
+ const page=await call(oauth,'/api/oauth/authorize?'+query);
+ assert.equal(page.code,200);
+ assert(!page.body.includes('pairing terminal'));
+ const ids=[...page.body.matchAll(/name="request" value="([^"]+)"/g)].map(x=>x[1]);
+ assert.equal(ids.length,limited?2:1);
+ const cookie=page.headers['Set-Cookie'].map(c=>c.split(';')[0]).join('; ');
+ const finish=(proof,extra=false)=>call(oauth,'/api/oauth/finish'+(extra?'?access=actions':''),new URLSearchParams(proof).toString(),{cookie,'content-type':'application/x-www-form-urlencoded'});
+ if(limited)assert.equal((await finish({owner,request:ids[0],allowChanges:'yes'},true)).code,403);
+ else{
+ assert(page.body.includes(redirect_uri));
+ assert(page.headers['Content-Security-Policy'].includes(redirect_uri));
+ assert.equal((await finish({owner,request:ids[0]})).code,403);
+ }
+ const ok=await finish({owner,request:ids[0],...(limited?{}:{allowChanges:'yes'})});
+ assert.equal(ok.code,303);
+ const code=new URL(ok.headers.Location).searchParams.get('code');
+ const tokens=await api.token({client_id,code_verifier,redirect_uri,grant_type:'authorization_code',code});
+ const session=await api.access('Bearer '+tokens.access_token);
+ assert.equal(session.client.scopes.includes('mail.send'),!limited);
+ assert.equal(!!session.client.modes,!limited);
+ }
+});
+test('read-only selection with both filters off remains read-only', async()=>{
+ const config={...env,YAHMAIL_OWNER_KEY:randomBytes(32).toString('hex')};
+ await saveBox(config,mailbox({email:'fixture@att.net',key:'test-only-key',preferences:{access:'read',codes:false,financial:false,consent:true}}));
+ const live=await runtime({headers},config);
+ assert.equal(live.HIDE_FINANCIAL,'off');
+ assert.equal(live.HIDE_CODES,'off');
+ assert(!paired(live).discovery.scopes_supported.includes('mail.send'));
+});
