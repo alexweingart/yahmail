@@ -55,3 +55,10 @@ Open the private file in your regular browser first. Choose access and privacy i
 New installations use a passkey with device verification. Only older installations use a browser signing key in IndexedDB. The server stores the encrypted mailbox credential, public key and access choice in private storage. The host can decrypt the record. Keep BROWSER_SETUP and PAIR_SECRET set after enrollment. Expiry blocks new enrollment without ending existing connections. Access tokens last up to 30 minutes and rotating refresh grants up to 30 days.
 
 If the file leaks before enrollment or expires unused, generate another file, replace BROWSER_SETUP and redeploy. If the passkey or legacy browser key is lost, the credential changes or you need to change the access ceiling, disconnect the clients, revoke the old mail key, rotate PAIR_SECRET and BROWSER_SETUP, redeploy and enroll again. Remove obsolete deployments, encrypted records and backups according to your retention policy. Never restore a previous deployment to recover access without reviewing old grants. Existing terminal deployments can continue using [terminal pairing](paired.md).
+
+## Direct credential links
+
+- [Yahoo Account Security](https://login.yahoo.com/account/security) → **External connections** → **Create app password**. If Yahoo redirects to AT&T, use a private window for this link and sign in with your Yahoo address. Keep setup open in your regular browser. [Yahoo availability and help](https://help.yahoo.com/kb/account/sln15241.html).
+- [AT&T Settings](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) → **Email account** → **Add a secure mail key**. Check the selected address before creating anything.
+
+Enter credentials only on your own verified deployment. Keep them out of chat.

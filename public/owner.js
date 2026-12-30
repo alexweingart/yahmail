@@ -36,12 +36,13 @@ if (el('setup')) {
   el('credential').textContent = att
     ? 'AT&T secure mail key'
     : 'Yahoo app password';
+  el('provider').textContent = att ? 'Open AT&T Settings ↗' : 'Open Yahoo Account Security ↗';
   el('provider').href = att
     ? 'https://www.att.com/acctmgmt/myprofile/overview?flow=settings'
     : 'https://login.yahoo.com/account/security';
   el('guide').textContent = att
     ? 'In AT&T Settings, check your address under Email account. Select Add a secure mail key, name it YahMail and choose Create. Copy the key and return here.'
-    : 'In Yahoo Account Security, open External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
+    : 'Check the address in Yahoo Account Security. If redirected to AT&T, open the Yahoo link in a private window and sign in with your Yahoo address. Choose External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
   const choices = new URLSearchParams(location.hash.slice(1));
   if (choices.get('access') === 'read') el('limited').checked = true;
   for (const id of ['codes', 'financial'])
