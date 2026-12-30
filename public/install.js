@@ -163,8 +163,8 @@ export function install(view, info) {
       <p class="sub">Unchecked categories can reach your assistant. Filters can miss sensitive mail.</p></fieldset>
       <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
       <details><summary>Help me get a key</summary>
-      <p>${att?'Under Email account, check your address and choose Add a secure mail key. Name it YahMail and select Create.':'Check that Yahoo Account Security shows your Yahoo address. Choose External connections → Create app password and name it YahMail. If redirected to AT&amp;T, open the Yahoo link in a private window and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p>
-      <a href="${url}" target="_blank" rel="noreferrer">Open ${att?'AT&amp;T Settings':'Yahoo Account Security'} ↗</a></details>
+      <p>Open <a href="${url}" target="_blank" rel="noopener noreferrer">${att?'AT&amp;T Settings':'Yahoo Account Security'} ↗</a>.
+      ${att?'Under <strong>Email account</strong>, check your address and select <strong>Add a secure mail key</strong>. Name it YahMail and select Create.':'Check your Yahoo address and select <strong>External connections → Create app password</strong>. Name it YahMail. If AT&amp;T opens, use a private window for the Yahoo link and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p></details>
       <p class="sub">Never use your regular password. Your private server checks Inbox access without reading messages or sending mail. It encrypts the key in your private Blob store. The key has broader access than your assistant.</p>
       <p class="sub"><a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
       <label class="consent"><input type="checkbox" name="consent" required> I approve these permissions and sharing retrieved mail with my assistant.</label>
