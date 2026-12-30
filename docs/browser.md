@@ -7,7 +7,7 @@ Use this guide for a fresh, single-owner deployment. A setup assistant with loca
 Confirm the email address, provider and assistant. Review [provider restrictions](hosting.md#yahoo-developer-access), [privacy](../PRIVACY.md) and [permissions](consent.md) before retrieving mail. AT&T’s key guide explains authentication. It does not establish permission to send mail data to an AI provider. Continue only if permitted.
 
 - **Read and write** is the suggested choice when you want to organize and send mail. It allows search, read, mark, move, archive, draft, send, reply and Trash. Actions can execute immediately. Check confirmation settings in your assistant.
-- **Read only** allows search and reading. The underlying mail key still has wider access. Both options use the Inbox and block recognized security codes and financial messages. Filters can miss sensitive content and do not control outgoing mail.
+- **Read only** allows search and reading. The underlying mail key still has wider access. Both options use the Inbox. Privacy filters start unchecked. This allows verification codes and financial messages to reach the assistant. Select either filter to block matching messages. Filters can miss sensitive content and do not control outgoing mail.
 
 ## Prepare the host
 
@@ -30,17 +30,23 @@ BROWSER_SETUP=REPLACE_WITH_VERIFIER_AND_EXPIRY
 MAIL_USER=REPLACE_WITH_ADDRESS
 MAIL_MODE=att
 MAIL_FOLDER=INBOX
-HIDE_CODES=block
-HIDE_FINANCIAL=block
+HIDE_CODES=off
+HIDE_FINANCIAL=off
 PAIR_ACTIONS=native
 ```
 
 4. Deploy. An anonymous visit to /api/setup must return 403. MCP and OAuth remain unavailable until setup completes. Open the owner's private file in their regular Chrome profile and hand over before credential entry. Do not inspect the file contents, clipboard, password fields, cookies or authenticated network traffic. If the user wants help obtaining a key, navigate to the official provider instructions, then let them generate and enter the key themselves.
 
+## Optional setup card in ChatGPT or Claude
+
+If your client supports interactive MCP apps, add your own `https://YOUR-HOST/api/onboarding` as a separate setup connector without authentication. Ask to open YahMail setup. This endpoint has one public tool, `yahmail_setup`. It cannot access the Inbox, save settings or collect keys. You can skip this connector and use the private form directly.
+
+Open the private file in your regular browser first. Choose access and privacy in the card and continue in the same browser. Only preference flags travel in the link fragment. Review them on your private server. A host that sets either HIDE variable to block enforces that filter. Existing enrollments retain their choices. If the client opens a separate browser profile, return to the original form and choose preferences there.
+
 ## Finish in your browser
 
 1. Verify the domain in the private file and choose **Continue to private setup**. The file expires after 24 hours. The browser session lasts 30 minutes. Reopen the file if the session expires before saving.
-2. Review the account and permissions. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/support/article/email-support/KM1240308/) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Verify and connect. The server opens the Inbox read-only without fetching messages or testing sends.
+2. Review the account, permissions and privacy filters. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/support/article/email-support/KM1240308/) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Verify and connect. The server opens the Inbox read-only without fetching messages or testing sends.
 3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins, select + and add a custom MCP server. In Claude, open Customize → Connectors → Add → Custom → Web. Choose OAuth and automatic client registration. Each service requires custom MCP access and its own approval.
 4. In the same browser profile, approve only your own request after reviewing the domain, client and listed permissions. Check the app's confirmation settings. For a first check, ask for the subject of a familiar message. Do not send or change mail as a test without explicit approval.
 

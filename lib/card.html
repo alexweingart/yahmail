@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;font:15px/1.45 system-ui,sans-serif;accent-color:#7246cc}
+*{box-sizing:border-box}
+body{max-width:520px;margin:auto;padding:18px}
+header{font-weight:700;font-size:21px;letter-spacing:-.6px}header span{display:inline-block;border-radius:10px;padding:3px 9px;background:#6332b7;color:white;margin-right:8px}
+fieldset{border:none;padding:0;margin:15px 0 0}
+legend{font-size:13px;opacity:.75;padding:0;margin-bottom:4px;font-weight:600}
+label{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:6px 0}
+input{margin:0;width:16px;height:16px;flex-shrink:0}
+b{display:block}
+p,small{font-size:13px;opacity:.8;overflow-wrap:anywhere}
+p{margin:8px 0 12px}
+button{width:100%;border-radius:12px;background:#6031ba;border:0;color:white;padding:13px;font:inherit;font-weight:600;cursor:pointer}
+a{color:inherit}
+</style></head>
+<body data-access="ACCESS_MODE">
+<header><span>✉</span>Connect YahMail</header>
+<small>SERVER_ORIGIN</small>
+<fieldset><legend>Inbox access</legend>
+<label id="full"><input type="radio" name="scope" value="write" checked><span><b>Read and write</b><small>Search, read, mark, move, archive, draft, send, reply and move to Trash.</small></span></label>
+<label><input type="radio" name="scope" id="read" value="read">Read only</label></fieldset>
+<fieldset><legend>Privacy filters</legend>
+<label><input type="checkbox" id="codes" LOCK_CODES>Hide verification codes</label>
+<label><input type="checkbox" id="financial" LOCK_FINANCIAL>Hide financial messages</label></fieldset>
+<p id="notice" aria-live="polite"></p>
+<button id="continue">Continue to secure key entry ↗</button>
+<p>Open your private setup file in this browser first. Enter your key only on your server. Choose “Help me get a key” there for instructions.</p>
+<p id="fallback" hidden><a target="_blank" rel="noopener noreferrer">Open the private form ↗</a></p>
+<script>
+const get=id=>document.getElementById(id);
+if(document.body.dataset.access==='read'){get('full').hidden=true;get('read').checked=true}
+function update(){
+const url=new URL('SERVER_ORIGIN/api/setup');
+url.hash=new URLSearchParams({access:get('read').checked?'read':'write',codes:Number(get('codes').checked),financial:Number(get('financial').checked)});
+get('fallback').querySelector('a').href=url.href;
+get('notice').textContent=get('codes').checked&&get('financial').checked?'Filters can miss sensitive messages.':'Unchecked categories can be shared with your assistant.';
+return url.href;
+}
+document.onchange=update;update();
+let ready=false,seq=2;
+const post=msg=>parent.postMessage({jsonrpc:'2.0',...msg},'*');
+if(window.parent!==window){
+ addEventListener('message',event=>{
+ if(event.source!==parent||event.data?.jsonrpc!=='2.0')return;
+ if(event.data.id===1&&event.data.result&&!ready){
+ ready=true;
+ post({method:'ui/notifications/initialized',params:{}});
+ new ResizeObserver(()=>post({method:'ui/notifications/size-changed',params:{height:document.body.offsetHeight}})).observe(document.body);
+ }
+ if(event.data.id===seq&&(event.data.error||event.data.result?.isError))get('fallback').hidden=false;
+ });
+ post({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'YahMail Setup',version:'1.0.0'},appCapabilities:{}}});
+}
+get('continue').onclick=()=>{
+ const url=update();
+ if(ready)post({id:++seq,method:'ui/open-link',params:{url}});
+ else if(window.openai?.openExternal)window.openai.openExternal({href:url});
+ else get('fallback').hidden=false;
+};
+</script></body></html>

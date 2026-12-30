@@ -33,7 +33,7 @@ test('closed by default, rejects expired links, unsafe overrides and invalid cre
   assert(!allowed(env, 'x'.repeat(43)));
   assert(!allowed(env, token, Date.now() + 86400000));
   assert.throws(() => settings({ ...env, MAIL_KEY: 'present' }));
-  assert.throws(() => settings({ ...env, HIDE_CODES: 'off' }));
+  assert.throws(() => settings({ ...env, HIDE_CODES: 'invalid' }));
   const read = async () => null;
   const no = async () => {
     throw Error('denied');
@@ -106,3 +106,73 @@ for (const access of ['read', 'write'])
       }
     },
   );
+for (const codes of [true, false])
+  for (const financial of [true, false]) {
+    test(
+      'enrollment persists filter choices ' +
+        JSON.stringify({ codes, financial }),
+      async () => {
+        const config = { ...env, HIDE_CODES: 'off', HIDE_FINANCIAL: 'off' };
+        const dir = mkdtempSync(join(tmpdir(), 'ym-choice-'));
+        const db = openStorage(dir);
+        try {
+          assert.equal(
+            await enroll(
+              config,
+              token,
+              { ...data, privacy: { codes, financial } },
+              async () => {},
+              db.get,
+              db.put,
+            ),
+            201,
+          );
+          const result = await ownerEnv(config, db.get);
+          assert.equal(result.HIDE_CODES, codes ? 'block' : 'off');
+          assert.equal(result.HIDE_FINANCIAL, financial ? 'block' : 'off');
+          const locked = await ownerEnv(env, db.get);
+          assert.equal(locked.HIDE_CODES, 'block');
+          assert.equal(locked.HIDE_FINANCIAL, 'block');
+        } finally {
+          db.close();
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
+    );
+  }
+test('setup MCP offers only the card and exposes no credential or mailbox tools', async () => {
+  const { onboarding } = await import('../api/onboarding.js');
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { InMemoryTransport } = await import(
+    '@modelcontextprotocol/sdk/inMemory.js'
+  );
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const server = onboarding(env.PUBLIC_ORIGIN, { write: true });
+  const client = new Client({ name: 'setup-test', version: '1' });
+  await server.connect(a);
+  await client.connect(b);
+  try {
+    const { tools } = await client.listTools();
+    assert.deepEqual(
+      tools.map((t) => t.name),
+      ['yahmail_setup'],
+    );
+    const result = await client.callTool({
+      name: tools[0].name,
+      arguments: {},
+    });
+    assert(!result.isError);
+    const {
+      contents: [card],
+    } = await client.readResource({ uri: tools[0]._meta.ui.resourceUri });
+    assert.equal(card.mimeType, 'text/html;profile=mcp-app');
+    assert(!card.text.includes(env.MAIL_USER));
+    assert(!card.text.includes('type="password"'));
+    assert(card.text.includes('ui/open-link'));
+    assert(!card.text.includes('LOCK_CODES'));
+    assert(!card.text.includes('LOCK_FINANCIAL'));
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});

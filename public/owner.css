@@ -143,3 +143,41 @@ button:hover:enabled {
   font-weight: 600;
   color: #8c2942;
 }
+
+.keyhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 22px 0 10px;
+}
+.keyhead h2 {
+  margin: 0;
+}
+#help {
+  background: none;
+  color: #5325ac;
+  font-size: 14px;
+  width: auto;
+  padding: 4px 0;
+  margin: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#instructions {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f4f1fb;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+#instructions p {
+  margin: 0 0 8px;
+}
+#privacyNote {
+  margin: 6px 0;
+}
+#keyhint {
+  margin-top: 6px;
+}

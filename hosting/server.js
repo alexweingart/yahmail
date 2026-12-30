@@ -1,3 +1,4 @@
+import onboarding from '../api/onboarding.js';
 import { readFileSync } from 'node:fs';
 import setup from '../api/setup.js';
 import { settings } from '../lib/browser-owner.js';
@@ -67,6 +68,7 @@ const routes = new Map([
 ]);
 if (env.BROWSER_SETUP) {
   routes.set('/api/setup', setup);
+  routes.set('/api/onboarding', onboarding);
   for (const file of ['owner.js', 'owner.css']) {
     const contents = readFileSync(
       new URL('../public/' + file, import.meta.url),
@@ -111,6 +113,7 @@ const server = createServer(
         const reject = () => res.writeHead(413, { Connection: 'close' }).end();
         if (Number(req.headers['content-length']) > limit) return reject();
         if (
+          route === onboarding ||
           route === setup ||
           route === oauth ||
           (route === mcp && req.headers.authorization)

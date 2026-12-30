@@ -28,33 +28,22 @@
             ></label
           >
         </fieldset>
-        <h2 id="credential">Dedicated mail key</h2>
-        <details>
-          <summary>Help me get a key</summary>
-          <p id="guide"></p>
-          <a id="provider" target="_blank" rel="noreferrer noopener"
-            >Open provider instructions ↗</a
-          >
-        </details>
-        <p>
-          Enter the key here only. Never use your normal password or paste the
-          key in chat.
-        </p>
-        <input
-          type="password"
-          id="password"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          aria-labelledby="credential"
-          placeholder="16-character key"
-          maxlength="24"
-        />
+        <fieldset>
+        <legend>Privacy filters</legend>
+        <label><input id="codes" type="checkbox" CODES_LOCK>Hide verification codes</label>
+        <label><input id="financial" type="checkbox" FINANCE_LOCK>Hide financial messages</label>
+        </fieldset>
+        <p id="privacyNote" aria-live="polite"></p>
+        <div class="keyhead"><h2 id="credential">Dedicated mail key</h2>
+        <button id="help" type="button" aria-expanded="false" aria-controls="instructions">Help me get a key</button></div>
+        <div id="instructions" hidden><p id="guide"></p>
+        <a id="provider" target="_blank" rel="noreferrer noopener">Open provider instructions ↗</a></div>
+        <input type="password" id="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-labelledby="credential" aria-describedby="keyhint" placeholder="Type or paste your 16-character key" maxlength="24">
+        <p id="keyhint">Use a dedicated key. Never enter your regular password or paste a key into chat.</p>
         <p>
           Your server stores the key encrypted. The key itself can access more
           than the selected permissions. Retrieved mail goes to your AI
-          provider. Code and financial filters are on and can miss sensitive
-          content.
+          provider.
         </p>
         <label class="agree"
           ><input type="checkbox" id="consent" />I’ve checked my provider’s

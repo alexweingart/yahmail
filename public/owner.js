@@ -42,6 +42,30 @@ if (el('setup')) {
   el('guide').textContent = att
     ? 'In myAT&T, open Profile → Sign-in info → Secure mail key. Select this address, add a key named YahMail, then copy it and return here.'
     : 'In Yahoo Account Security, open External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
+  const choices = new URLSearchParams(location.hash.slice(1));
+  if (choices.get('access') === 'read') el('limited').checked = true;
+  for (const id of ['codes', 'financial'])
+    if (choices.get(id) === '1') el(id).checked = true;
+  function review() {
+    const visible = [];
+    if (!el('codes').checked) visible.push('verification codes');
+    if (!el('financial').checked) visible.push('financial messages');
+    el('privacyNote').textContent = visible.length
+      ? 'Your assistant may receive ' + visible.join(' and ') + '.'
+      : 'Both filters are on. Some sensitive messages can still get through.';
+    el('consent').checked = false;
+  }
+  review();
+  document
+    .querySelectorAll('fieldset')
+    .forEach((field) => (field.onchange = review));
+  el('help').onclick = () => {
+    el('instructions').hidden = !el('instructions').hidden;
+    el('help').setAttribute(
+      'aria-expanded',
+      String(!el('instructions').hidden),
+    );
+  };
   el('save').disabled = false;
   el('save').onclick = async () => {
     const input = el('password');
@@ -54,10 +78,16 @@ if (el('setup')) {
       return status(
         'Review your provider’s rules and confirm the access you chose.',
       );
+    const privacy = {
+      codes: el('codes').checked,
+      financial: el('financial').checked,
+    };
     const access = document.querySelector('[name=scope]:checked').value;
     input.value = '';
     el('save').disabled = true;
-    document.querySelector('fieldset').disabled = true;
+    document
+      .querySelectorAll('fieldset')
+      .forEach((field) => (field.disabled = true));
     status('Checking your Inbox securely…');
     try {
       const keys = await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
@@ -72,7 +102,13 @@ if (el('setup')) {
       const response = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, publicKey, access, consent: true }),
+        body: JSON.stringify({
+          password,
+          publicKey,
+          access,
+          privacy,
+          consent: true,
+        }),
         redirect: 'error',
       });
       if (response.status !== 201) {
@@ -109,7 +145,9 @@ if (el('setup')) {
       );
     } finally {
       el('save').disabled = false;
-      document.querySelector('fieldset').disabled = false;
+      document
+        .querySelectorAll('fieldset')
+        .forEach((field) => (field.disabled = false));
     }
   };
 } else {

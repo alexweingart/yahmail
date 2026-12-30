@@ -80,7 +80,7 @@ export default async function handler(req, res) {
           .end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approve YahMail</title><link rel="stylesheet" href="/owner.css"><script defer src="/owner.js"></script></head>
         <body><main><header><span>✉</span> YahMail</header><small>${label} · UP TO 30 DAYS</small>
         <h1>Connect ${name === 'chatgpt' ? 'ChatGPT' : 'Claude'}?</h1><p>Only approve a request you just started in your own account. Your assistant can ${[scope.includes('mail.search') ? 'search headers' : '', scope.includes('mail.read') ? 'read messages' : '', ...actions.map((s) => s.slice(5))].filter(Boolean).join(', ')}.</p>
-        <p>Both privacy filters are on. Retrieved mail goes to your assistant. Filters can miss sensitive content.</p>
+        <p>Verification code filter ${config.HIDE_CODES==='block'?'on':'off'} · Financial mail filter ${config.HIDE_FINANCIAL==='block'?'on':'off'}. Retrieved mail goes to your assistant and may include sensitive content.</p>
         ${actions.length ? '<p>Authorized actions can run immediately. Your assistant controls confirmations.</p>' : ''}
         ${choice(id, false, actions.length ? 'Allow listed access' : 'Allow read-only access')}
         ${extra ? `<h2>Also allow changes?</h2><p>ChatGPT requested read-only access. You can also grant mark, move, archive, draft, send, reply and Trash. Actions can run immediately.</p>${choice(extra.id, true, 'Allow read and write')}` : ''}

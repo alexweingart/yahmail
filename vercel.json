@@ -9,6 +9,9 @@
     "api/setup.js": {
       "maxDuration": 30,
       "includeFiles": "lib/owner.html"
+    },
+    "api/onboarding.js": {
+      "includeFiles": "lib/card.html"
     }
   },
   "rewrites": [
