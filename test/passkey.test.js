@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, createHash, randomBytes, sign } from 'node:crypto';
+import { isoCBOR } from '@simplewebauthn/server/helpers';
+import { useDisk } from '../lib/storage.js';
+import { browserOrigin, runtime } from '../lib/browser.js';
+import { authenticate, authentication, issue, valid } from '../lib/passkey.js';
+import setup from '../api/setup.js';
+
+const b64 = bytes => Buffer.from(bytes).toString('base64url');
+const hash = s => createHash('sha256').update(s).digest();
+const host = 'fixture.vercel.app', origin = 'https://' + host;
+const keys = () => generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const guide = keys(), passkey = keys();
+const raw = key => key.publicKey.export({format:'der',type:'spki'}).subarray(-65);
+const env = {VERCEL_ENV:'production',VERCEL_PROJECT_PRODUCTION_URL:host,
+  YAHMAIL_INSTALL_PUBLIC:b64(raw(guide))};
+const db = new Map();
+useDisk({
+  async get(p) {return db.has(p) ? {statusCode:200,stream:new Response(db.get(p)).body} : null;},
+  async put(p,b,o) {
+    assert.equal(o.access,'private');
+    assert.equal(o.allowOverwrite,false);
+    if (db.has(p)) throw Error();
+    db.set(p,b);
+  },
+});
+async function call(body,from=origin) {
+  const result = {};
+  await setup({method:'POST',headers:{origin:from,host,'content-type':'application/json'},body},{
+    setHeader(){},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
+  });
+  return result;
+}
+const client = (challenge,type,site=origin) => Buffer.from(JSON.stringify({challenge,type,origin:site}));
+const id = randomBytes(32);
+const common = {id:b64(id),rawId:b64(id),type:'public-key',clientExtensionResults:{}};
+function makeRegistration(challenge, signer=guide, expires=Date.now()+60000) {
+  const key = raw(passkey);
+  const cose = isoCBOR.encode(new Map([[1,2],[3,-7],[-1,1],[-2,new Uint8Array(key.subarray(1,33))],[-3,new Uint8Array(key.subarray(33))]]));
+  const authData = Buffer.concat([hash(host),Buffer.from([0x45]),Buffer.alloc(21),Buffer.from([id.length]),id,cose]);
+  const att = isoCBOR.encode(new Map([['fmt','none'],['attStmt',new Map()],['authData',new Uint8Array(authData)]]));
+  const proof = Buffer.from(['yahmail-enroll-v1',origin,challenge,expires].join('\n'));
+  const signature = expires+'.'+b64(sign('sha256',proof,{key:signer.privateKey,dsaEncoding:'ieee-p1363'}));
+  return {action:'enroll',challenge,signature,response:{...common,response:{
+    clientDataJSON:b64(client(challenge,'webauthn.create')),attestationObject:b64(att)}}};
+}
+function assertion({optionsJSON,token},flags=5,site=origin) {
+  const json = client(optionsJSON.challenge,'webauthn.get',site);
+  const auth = Buffer.concat([hash(host),Buffer.from([flags,0,0,0,0])]);
+  const sig = sign('sha256',Buffer.concat([auth,hash(json)]),passkey.privateKey);
+  return {action:'unlock',token,response:{...common,response:{
+    clientDataJSON:b64(json),authenticatorData:b64(auth),signature:b64(sig)}}};
+}
+
+test('only the initiating browser can enroll once, and approval is origin, purpose and request bound',async t=>{
+  const previous = process.env;
+  process.env = env;
+  t.after(()=>{process.env=previous;});
+  assert.throws(()=>browserOrigin({...env,VERCEL_ENV:'preview'}));
+  assert.throws(()=>browserOrigin({...env,YAHMAIL_OWNER_KEY:randomBytes(32).toString('hex')}));
+  await assert.rejects(runtime({headers:{host}},env));
+  assert.equal((await call({action:'begin'},'https://other.vercel.app')).code,403);
+  const {challenge} = (await call({action:'begin'})).body.optionsJSON;
+  for (const body of [makeRegistration(challenge,keys()),makeRegistration(challenge,guide,Date.now()-1),
+    {action:'connect',owner:env.YAHMAIL_INSTALL_PUBLIC}, {action:'enroll',challenge}])
+    assert.equal((await call(body)).code,403);
+  assert.equal(db.size,0);
+  const enroll = makeRegistration(challenge);
+  const enrolled = await call(enroll);
+  assert.equal(enrolled.code,200);
+  assert.equal((await call(enroll)).code,403);
+  const record=JSON.parse([...db.values()][0]);
+  assert.ok(valid(record,'connect',enrolled.body.session));
+  assert.ok(!valid(record,'connect',issue(record,'connect',-1)));
+  assert.ok(!valid(record,'setup',enrolled.body.session));
+  assert.equal((await call({action:'connect',session:enrolled.body.session})).code,403);
+  const begin=(await call({action:'begin'})).body;
+  assert.equal((await call(assertion(begin,1))).code,403);
+  assert.equal((await call(assertion(begin,5,'https://other.vercel.app'))).code,403);
+  assert.equal((await call(assertion(begin))).code,200);
+  assert.equal((await call(assertion(begin))).code,403);
+  const approval=assertion(await authentication(env,record,'oauth:read'));
+  await assert.rejects(authenticate(env,record,'oauth:write',approval));
+  assert.equal((await call(approval)).code,403);
+  assert.ok(await authenticate(env,record,'oauth:read',approval));
+  await assert.rejects(authenticate(env,record,'oauth:read',approval));
+});

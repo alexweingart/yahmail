@@ -4,7 +4,7 @@ import { metadata } from '../lib/auth.js';
 export default async function resource(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const env = process.env.YAHMAIL_OWNER_KEY ? await runtime(req) : process.env;
+    const env = await runtime(req);
     if (!['paired', 'oauth'].includes(env.AUTH_MODE)) throw Error();
     const info =
       env.AUTH_MODE === 'paired'

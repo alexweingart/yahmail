@@ -92,13 +92,14 @@ export default async function handler(req, res) {
         <p>${description}</p>
         ${env.browserApproval ? `<p>Verification code filter ${env.HIDE_CODES==='block'?'on':'off'} · Financial mail filter ${env.HIDE_FINANCIAL==='block'?'on':'off'}. Retrieved mail goes to this assistant.</p>` : ''}
         <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
+        ${env.passkey ? '<script type="module" src="/approve.js"></script>' : ''}
         <p>Continue only if you started this connection in your own account.</p>
-        ${env.browserApproval ? ownerForm(id, '/api/oauth/finish',actions.length>0) :
+        ${env.browserApproval ? ownerForm(env.passkey,id, '/api/oauth/finish',actions.length>0) :
           approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
           <p>Authorize mark, move, archive, draft, send, reply and Trash.
           Actions run as soon as the assistant submits them.</p>
-          ${env.browserApproval ? ownerForm(extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
+          ${env.browserApproval ? ownerForm(env.passkey,extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
         </details>` : ''}
         <p>Close this tab to cancel. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
       `, 200, request.redirect_uri);
@@ -134,7 +135,7 @@ export default async function handler(req, res) {
         location = await oauth.finish(ticket, proof);
       } catch (error) {
         if (env.browserApproval) return sendPairingPage(res,'Approval failed',
-          '<p>Check your owner key and restart Connect in the assistant. Use only the newest tab. Approval links expire in ten minutes.</p>',403);
+          '<p>Restart Connect in the assistant. Use only the newest tab. Approval links expire in ten minutes.</p>',403);
         if (!(error instanceof PairingApprovalRequired)) throw error;
         const action = wantsActions ? '/api/oauth/finish?access=actions' : '/api/oauth/finish';
         return sendPairingPage(res, 'Approve in the pairing terminal first', `
@@ -183,11 +184,11 @@ export default async function handler(req, res) {
   }
 }
 
-function ownerForm(id, action, changes) {
+function ownerForm(passkey,id, action, changes) {
   return `<form method="post" action="${action}">
   <input type="hidden" name="request" value="${id}">
-  <label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
-  <p>Check the domain against your Vercel project. Never enter your email password here.</p>
+  ${passkey ? '<input type="hidden" name="owner" required><p>Confirm with your YahMail passkey on this domain.</p><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+  <p>Check the domain against your Vercel project. Never enter your email password here.</p>`}
   ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I authorize the listed actions. They can run immediately.</label></p>':''}
   <button>${changes?'Allow listed actions':'Allow read-only access'}</button></form>`;
 }

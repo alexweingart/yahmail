@@ -22,3 +22,9 @@ buildSync({
 });
 pkg.exports['.'] = { require: './dist/index.cjs', ...entry };
 writeFileSync(manifest, JSON.stringify(pkg, null, 2) + '\n');
+
+buildSync({
+  stdin: { contents: "export { startRegistration, startAuthentication } from '@simplewebauthn/browser';", resolveDir: __dirname },
+  outfile: resolve(__dirname, 'public/webauthn.js'),
+  platform: 'browser', format: 'esm', bundle: true, minify: true,
+});

@@ -2,7 +2,7 @@
 
 For Codex CLI, local apps and other hosted assistants, see [compatible MCP clients](clients.md).
 
-**[Browser setup](browser.md)** uses a separate random owner key stored in your Vercel project for setup, encryption key derivation and read-only consent. Your private Blob store retains the encrypted mailbox address and dedicated credential until you remove the record or store. The server decrypts them to access your inbox. The legacy terminal helper instructions below apply only to manual deployments.
+**[Browser setup](browser.md)** uses a passkey for approval. The website stores a temporary installation signing key in your browser, usable for 24 hours. Only the public key goes into the deployment link. Your production server generates a random encryption key and keeps it in the same private Blob store as the encrypted mailbox. Anyone with full store access can recover the credential. Restrict storage to trusted production code and administrators. Older installations still require their owner key. Your private Blob store retains the encrypted mailbox address and dedicated credential until you remove the record or store. The server decrypts them to access your inbox. The legacy terminal helper instructions below apply only to manual deployments.
 
 
 Use one private deployment per mailbox. YahMail issues separate OAuth grants to ChatGPT and Claude. The server signs in to the mail provider with a dedicated credential. This setup needs no external OAuth service. It does not use Yahoo's OAuth sign-in page.

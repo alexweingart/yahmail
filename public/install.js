@@ -1,7 +1,8 @@
+import { startRegistration, startAuthentication } from './webauthn.js';
 import { detectProvider } from './provider.js';
 
 export function install(view, info) {
-  let owner = '', email = '', timer;
+  let session = '', owner = '', email = '', timer;
   const shell = (step, title, content) => {
     view.innerHTML = `<section class="card setup">
       <div class="setup-track" aria-label="Step ${step} of 3">${[1,2,3].map(n => `<span class="${n <= step ? 'on':''}"></span>`).join('')}</div>
@@ -15,14 +16,14 @@ export function install(view, info) {
   if (info.home || info.invalid) {
     shell(1, 'Open your production project', info.home
       ? '<p>Open the production domain listed in your Vercel dashboard to finish setup.</p><a id="home">Open production</a>'
-      : '<p>Check Production in Vercel. Set YAHMAIL_OWNER_KEY to a new random password of 32–128 printable characters without spaces, then redeploy. Keep this project separate from legacy installations.</p>');
+      : '<p>Open the production domain in Vercel. For a new project, start from the YahMail guide and leave the installation settings unchanged. Keep this project separate from legacy installations.</p>');
     if (info.home) view.querySelector('#home').href = info.home;
     return;
   }
   const send = async (data) => {
     const response = await fetch('/api/setup', {method:'POST', redirect:'error',
       headers:{'Content-Type':'application/json'}, cache:'no-store',
-      body:JSON.stringify({...data,owner})});
+      body:JSON.stringify({...data,owner,session})});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Check your Vercel project settings.');
     return result;
@@ -42,6 +43,43 @@ export function install(view, info) {
       finally { button.disabled = false; button.textContent = text; }
     };
   };
+  async function passkey() {
+    shell(1,'Checking your project…','<p>Looking for a saved passkey.</p>');
+    if (!window.PublicKeyCredential) return error('Open this site in a browser that supports passkeys.');
+    let begin;
+    try { begin = await send({action:'begin'}); }
+    catch (e) { return error(e.message); }
+    const {optionsJSON,token,install} = begin;
+    const proceed = state => {
+      if (state.ready) return ready(state.email,state.access);
+      session = state.session;
+      timer = setTimeout(() => location.reload(),600000);
+      address();
+    };
+    if (!install) {
+      shell(1,'Unlock YahMail',`<p>Use the passkey saved for this project.</p>
+        <form><button class="primary" type="submit">Use passkey</button></form>`);
+      return submit(async () => {
+        const response = await startAuthentication({optionsJSON});
+        proceed(await send({action:'unlock',response,token}));
+      });
+    }
+    shell(1,'Verify this installation',`<p>Check that this address matches the production domain in your Vercel dashboard.</p>
+      <p>We’ll briefly open the YahMail guide to verify that this browser started the installation.</p>
+      <form><button class="primary" type="submit">Verify browser</button></form>
+      <p class="sub">Use the same browser profile you used to click Deploy. Allow pop-ups for this site.</p>`);
+    submit(async () => {
+      const challenge = optionsJSON.challenge;
+      const signature = await verifyBrowser(install,challenge);
+      shell(1,'Create your passkey',`<p>Use Touch ID, Windows Hello or your password manager. You’ll use this passkey to approve each assistant.</p>
+        <p class="sub">Save it somewhere you can recover. Losing it means setting up a new project.</p>
+        <form><button class="primary" type="submit">Create passkey</button></form>`);
+      submit(async () => {
+        const response = await startRegistration({optionsJSON});
+        proceed(await send({action:'enroll',response,signature,challenge}));
+      });
+    });
+  }
   function unlock() {
     owner = '';
     clearTimeout(timer);
@@ -113,6 +151,8 @@ export function install(view, info) {
     });
   }
   function ready(user,access) {
+    session = '';
+    const method = info.passkey ? 'passkey' : 'owner key';
     owner = '';
     clearTimeout(timer);
     shell(3,'Connect an assistant',`
@@ -121,10 +161,10 @@ export function install(view, info) {
       <div class="row"><code id="url"></code><button class="primary" id="copy">Copy URL</button></div>
       <details open><summary>ChatGPT</summary><ol><li>Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">Plugins ↗</a> → Add → Add custom MCP server.</li>
       <li>Name it YahMail. Paste the URL, choose OAuth and leave client credentials blank. Create the plugin, then choose Connect.</li>
-      <li>Verify this domain on the approval page. Enter your owner key and review the listed permissions.</li></ol></details>
-      <details><summary>Claude</summary><ol><li>Open Claude → Customize → Connectors → Add custom connector.</li><li>Enter YahMail and paste the URL. Leave advanced client credentials blank. Select Connect and approve on this domain with your owner key.</li></ol></details>
+      <li>Verify this domain on the approval page. Review the listed permissions and confirm with your ${method}.</li></ol></details>
+      <details><summary>Claude</summary><ol><li>Open Claude → Customize → Connectors → Add custom connector.</li><li>Enter YahMail and paste the URL. Leave advanced client credentials blank. Select Connect and approve on this domain with your ${method}.</li></ol></details>
       <details><summary>Other MCP clients</summary><p>Use Streamable HTTP, OAuth and automatic client registration. On this computer, confirm the local callback matches the app you opened. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noreferrer">Client requirements ↗</a></p></details>
-      <p class="sub">Try “Find my most recent newsletter.” Access expires after 30 days. Reconnect using your saved owner key.</p>`);
+      <p class="sub">Try “Find my most recent newsletter.” Access expires after 30 days. Reconnect using your saved ${method}.</p>`);
     view.querySelector('#email').textContent = user;
     const endpoint = location.origin + '/mcp';
     view.querySelector('#url').textContent = endpoint;
@@ -133,5 +173,28 @@ export function install(view, info) {
       catch { error('Select the address above and copy it.'); }
     };
   }
+  if (info.passkey) return passkey();
   unlock();
+}
+
+function verifyBrowser(install,challenge) {
+  const guide = 'https://yahmail.vercel.app';
+  return new Promise((resolve,reject) => {
+    const popup = window.open(guide+'/verify.html','_blank','popup,width=480,height=460');
+    if (!popup) return reject(Error('Allow pop-ups for this project, then try again.'));
+    const timeout = setTimeout(() => finish(),30000);
+    function finish(signature) {
+      clearTimeout(timeout);
+      window.removeEventListener('message',receive);
+      popup.close();
+      if (signature) resolve(signature);
+      else reject(Error('Open this site in the browser profile that started setup within the last 24 hours. If that browser data is gone, start a new deployment from the YahMail guide.'));
+    }
+    function receive(event) {
+      if (event.origin !== guide || event.source !== popup) return;
+      if (event.data?.type === 'ready') popup.postMessage({install,challenge},guide);
+      if (event.data?.type === 'proof') finish(event.data.signature);
+    }
+    window.addEventListener('message',receive);
+  });
 }

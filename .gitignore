@@ -16,3 +16,4 @@ coverage/
 *.zip
 *.sqlite
 *.sqlite-*
+/public/webauthn.js

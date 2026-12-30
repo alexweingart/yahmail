@@ -35,12 +35,12 @@ export default async function admin(req, res) {
   const respond = (status, value) =>
     res.writeHead(status).end(JSON.stringify(value));
   const env = process.env;
-  if (env.YAHMAIL_OWNER_KEY) {
+  if (env.YAHMAIL_OWNER_KEY || env.YAHMAIL_INSTALL_PUBLIC) {
     try {
       const home = browserOrigin(env);
       if ('https://' + req.headers.host !== home)
         return respond(403, {authMode:'browser',home});
-      return respond(200,{authMode:'browser'});
+      return respond(200,{authMode:'browser',passkey:!!env.YAHMAIL_INSTALL_PUBLIC});
     } catch { return respond(503,{authMode:'browser',invalid:true}); }
   }
   const origin =
