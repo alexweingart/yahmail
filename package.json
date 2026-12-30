@@ -21,6 +21,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/canvas": "1.2.1",
+    "@simplewebauthn/server": "14.2.1",
     "@vercel/blob": "2.9.0",
     "fflate": "0.8.4",
     "html-to-text": "10.0.1",

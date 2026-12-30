@@ -75,7 +75,7 @@ export default async function handler(req, res) {
           "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self' " + request.redirect_uri,
         );
         const choice = (requestId, write, title) =>
-          `<form data-key="${config.PAIR_PUBLIC_KEY}" data-name="${name}" data-id="${requestId}" method="post" action="/api/oauth/finish${write ? '?access=actions' : ''}"><button disabled>${title}</button></form>`;
+          `<form data-passkey="${config.ownerPasskey?.id ?? ''}" data-key="${config.PAIR_PUBLIC_KEY}" data-name="${name}" data-id="${requestId}" method="post" action="/api/oauth/finish${write ? '?access=actions' : ''}"><button disabled>${title}</button></form>`;
         return res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
         })
@@ -128,6 +128,7 @@ export default async function handler(req, res) {
       if (mime !== 'application/json') throw Error();
       const p = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       if (path === 'register') return send(oauth.register(p), 201);
+      if (config.ownerPasskey && req.headers.origin !== env.PUBLIC_ORIGIN) throw Error();
       await oauth.approve(p);
       return send({ approved: true });
     }

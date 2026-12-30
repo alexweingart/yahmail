@@ -4,6 +4,7 @@ import {
   available,
   enroll,
 } from '../lib/browser-owner.js';
+import { optionsFor, register } from '../lib/guided-passkey.js';
 import { verifyInbox } from '../lib/mail.js';
 import { readFileSync } from 'node:fs';
 
@@ -42,7 +43,7 @@ export default async function setup(req, res) {
           '; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=' +
           seconds,
       );
-    if (Number(req.headers['content-length']) > 4096) return end(413);
+    if (Number(req.headers['content-length']) > 16384) return end(413);
     if (req.method === 'POST' && mime === 'application/x-www-form-urlencoded') {
       const token =
         typeof req.body === 'string' || Buffer.isBuffer(req.body)
@@ -95,7 +96,15 @@ export default async function setup(req, res) {
       typeof req.body === 'string' || Buffer.isBuffer(req.body)
         ? JSON.parse(String(req.body))
         : req.body;
-    const status = await enroll(env, token, data, verifyInbox);
+    if (data?.action === 'passkey') {
+      if (!(await available(env))) return blocked();
+      return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await optionsFor(env,token)));
+    }
+    const { registration, ...values } = data;
+    if (!registration || values.passkey || values.publicKey) return blocked();
+    try { values.passkey = await register(env,token,registration); }
+    catch { return end(400,'Passkey verification failed.'); }
+    const status = await enroll(env, token, values, verifyInbox);
     if (status === 201) cookie('', 0);
     return end(status);
   } catch {

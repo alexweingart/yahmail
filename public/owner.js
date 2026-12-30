@@ -37,10 +37,10 @@ if (el('setup')) {
     ? 'AT&T secure mail key'
     : 'Yahoo app password';
   el('provider').href = att
-    ? 'https://www.att.com/support/article/email-support/KM1240308/'
+    ? 'https://www.att.com/acctmgmt/myprofile/overview?flow=settings'
     : 'https://login.yahoo.com/account/security';
   el('guide').textContent = att
-    ? 'In myAT&T, open Profile → Sign-in info → Secure mail key. Select this address, add a key named YahMail, then copy it and return here.'
+    ? 'In AT&T Settings, check your address under Email account. Select Add a secure mail key, name it YahMail and choose Create. Copy the key and return here.'
     : 'In Yahoo Account Security, open External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
   const choices = new URLSearchParams(location.hash.slice(1));
   if (choices.get('access') === 'read') el('limited').checked = true;
@@ -90,21 +90,22 @@ if (el('setup')) {
       .forEach((field) => (field.disabled = true));
     status('Checking your Inbox securely…');
     try {
-      const keys = await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
-        'sign',
-        'verify',
-      ]);
-      const publicKey = encode(
-        await crypto.subtle.exportKey('spki', keys.publicKey),
-      );
-      await signingKey(publicKey, keys.privateKey);
-      if (!(await signingKey(publicKey))) throw Error();
+      if (!window.PublicKeyCredential?.parseCreationOptionsFromJSON)
+        return status('Use a current Chrome, Safari, Edge or Firefox browser with passkeys enabled.');
+      const options = await fetch('/api/setup',{method:'POST',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'passkey'})});
+      if (!options.ok) return status('Reopen the private setup file and try again.');
+      status('Create a passkey to approve your assistants.');
+      const registration = await navigator.credentials.create({
+        publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(await options.json()),
+      });
+      status('Checking your Inbox securely…');
       const response = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           password,
-          publicKey,
+          registration:registration.toJSON(),
           access,
           privacy,
           consent: true,
@@ -159,6 +160,16 @@ if (el('setup')) {
       document.querySelectorAll('button').forEach((b) => (b.disabled = true));
       try {
         const { id, name, key } = form.dataset;
+        let signature;
+        if (form.dataset.passkey) {
+          const assertion = await navigator.credentials.get({
+            publicKey:PublicKeyCredential.parseRequestOptionsFromJSON({
+              challenge:id,rpId:location.hostname,userVerification:'required',
+              allowCredentials:[{type:'public-key',id:form.dataset.passkey}],
+            }),
+          });
+          signature = assertion.toJSON();
+        } else {
         const privateKey = await signingKey(key);
         if (!privateKey)
           return status(
@@ -167,9 +178,10 @@ if (el('setup')) {
         const message = new TextEncoder().encode(
           [location.origin, name, id].join('\n'),
         );
-        const signature = encode(
+        signature = encode(
           await crypto.subtle.sign('Ed25519', privateKey, message),
         );
+        }
         const response = await fetch('/api/oauth/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
