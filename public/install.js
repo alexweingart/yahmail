@@ -84,7 +84,7 @@ export function install(view, info) {
       <a href="${url}" target="_blank" rel="noreferrer">Get a dedicated ${label} ↗</a>
       <form><label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128"></label>
       <p class="sub">Never use your regular password. This credential can access more than the assistant. Your project will check INBOX and store the credential encrypted in your private Blob store.</p>
-      <p class="sub">Assistant access is read-only. Sign-in code and financial filters are on. Selected mail can reach your assistant. <a href="https://github.com/alexweingart/yahmail/blob/browser-setup/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
+      <p class="sub">Assistant access is read-only. Sign-in code and financial filters are on. Selected mail can reach your assistant. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
       <button class="primary" type="submit">Verify and save</button></form>`);
     view.querySelector('#email').textContent = email;
     view.querySelector('#edit').onclick = address;

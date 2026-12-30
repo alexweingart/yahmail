@@ -12,7 +12,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 **New • Browser setup** — [Start a private, read-only installation](docs/browser.md) with a password manager and your own Vercel account. No terminal or existing server required.
 
-[![Deploy a private YahMail project](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Ftree%2Fbrowser-setup&project-name=yahmail-private&repository-name=yahmail-private&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=YAHMAIL_OWNER_KEY&envDescription=Generate%20and%20save%20a%20random%2040-character%20alphanumeric%20owner%20key%20in%20your%20password%20manager.%20Use%20the%20same%20key%20on%20your%20deployment.%20Never%20use%20a%20mail%20password.&envLink=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Fblob%2Fbrowser-setup%2Fdocs%2Fbrowser.md)
+[![Deploy a private YahMail project](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail&project-name=yahmail-private&repository-name=yahmail-private&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=YAHMAIL_OWNER_KEY&envDescription=Generate%20and%20save%20a%20random%2040-character%20alphanumeric%20owner%20key%20in%20your%20password%20manager.%20Use%20the%20same%20key%20on%20your%20deployment.%20Never%20use%20a%20mail%20password.&envLink=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Fblob%2Fmain%2Fdocs%2Fbrowser.md)
 
 ## Other installation options
 
