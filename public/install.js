@@ -46,7 +46,10 @@ export function install(view, info) {
     };
   };
   async function passkey() {
-    shell(1,'Checking your project…','<p>Looking for a saved passkey.</p>');
+    view.innerHTML='<p role="status">Checking your project…</p><p class="error" role="alert"></p>';
+    const returning=location.hash.startsWith('#resume=');
+    const signature=returning ? location.hash.slice(8) : '';
+    if (returning) history.replaceState(null,'',location.pathname);
 
     let begin;
     try { begin = await send({action:'begin'}); }
@@ -60,6 +63,31 @@ export function install(view, info) {
     };
     if (begin.vercel) {
       viaVercel=true;
+      if (install && /^yahmail-[a-f0-9]{8}\.vercel\.app$/.test(location.hostname)) {
+        const pending='yahmail.resume.'+install;
+        try {
+          const saved=sessionStorage.getItem(pending);
+          sessionStorage.removeItem(pending);
+          if (returning && saved && /^\d{13}\.[\w-]{86}$/.test(signature)) {
+            return proceed(await send({action:'resume',signature,verifier:saved}));
+          }
+          if (!returning && !saved) {
+            const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
+              .replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+            const verifier=encode(crypto.getRandomValues(new Uint8Array(32)));
+            const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+            sessionStorage.setItem(pending,verifier);
+            const link=document.createElement('a');
+            link.referrerPolicy='origin';
+            link.href='https://yahmail.vercel.app/resume.html#'+install+'.'+challenge;
+            window.addEventListener('pageshow',event=>{
+              if (event.persisted) location.reload();
+            },{once:true});
+            link.click();
+            return;
+          }
+        } catch { /* Storage unavailable or proof rejected. Require explicit login below. */ }
+      }
       shell(1, install?'Confirm your installation':'Unlock YahMail',`
         <p>${install?'Check this production domain in Vercel. Use the same browser and account that started setup.':'Sign in with the Vercel account linked to this installation.'}</p>
         <form><button class="primary" type="submit">Sign in with Vercel</button></form>
@@ -69,16 +97,7 @@ export function install(view, info) {
         const challenge=begin.challenge ?? optionsJSON.challenge;
         const proof=await beginLogin().login(challenge,install);
         const state=await send({action:install?'enroll':'unlock',token,challenge,...proof});
-        if (!state.backup) return proceed(state);
-        shell(1,'Add a backup passkey?',`<p>A backup lets you approve connections if Vercel sign-in is unavailable. You can also add one the next time you sign in.</p>
-          <form><button class="primary" type="submit">Create backup passkey</button></form>
-          <button id="skip">Continue without a passkey</button>`);
-        view.querySelector('#skip').onclick=()=>proceed(state);
-        submit(async()=>{
-          const response=await startRegistration({optionsJSON:state.backup.optionsJSON});
-          await send({action:'backup',token:state.backup.token,response});
-          proceed(state);
-        });
+        proceed(state);
       });
       const fallback=view.querySelector('#fallback');
       if (fallback) fallback.onclick=async()=>{
@@ -178,7 +197,7 @@ export function install(view, info) {
   }
   function ready(user,access) {
     session = '';
-    const method = viaVercel ? 'Vercel account or backup passkey' : info.passkey ? 'passkey' : 'owner key';
+    const method = viaVercel ? 'Vercel account' : info.passkey ? 'passkey' : 'owner key';
     owner = '';
     clearTimeout(timer);
     shell(3,'Connect an assistant',`

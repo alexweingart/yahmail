@@ -86,3 +86,35 @@ test('only the initiating browser can enroll once, and approval is origin, purpo
   assert.ok(await authenticate(env,record,'oauth:read',approval));
   await assert.rejects(authenticate(env,record,'oauth:read',approval));
 });
+
+test('automatic setup requires the signed domain, account, tab and expiry and cannot unlock',async t=>{
+  const previous=process.env;
+  const domain='yahmail-a1b2c3d4.vercel.app';
+  const site='https://'+domain;
+  const binding=env.YAHMAIL_INSTALL_PUBLIC+'.'+b64(hash('account'));
+  process.env={...env,VERCEL_PROJECT_PRODUCTION_URL:domain,YAHMAIL_INSTALL_PUBLIC:binding};
+  t.after(()=>{process.env=previous;});
+  const verifier=b64(randomBytes(32));
+  function proof(url=site,key=binding,expires=Date.now()+30000) {
+    const data=Buffer.from(['yahmail-resume-v1',url,key,b64(hash(verifier)),expires].join('\n'));
+    return {action:'resume',verifier,signature:expires+'.'+b64(sign('sha256',data,{key:guide.privateKey,dsaEncoding:'ieee-p1363'}))};
+  }
+  const send=async body=>{
+    const result={};
+    await setup({method:'POST',headers:{origin:site,host:domain,'content-type':'application/json'},body},{
+      setHeader(){},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
+    });
+    return result;
+  };
+  const good=proof();
+  for(const bad of [proof(origin),proof(site,binding+'x'),proof(site,binding,Date.now()-1000),
+    {...good,verifier:b64(randomBytes(32))},{...good,signature:makeRegistration(b64(hash(verifier))).signature}])
+    assert.equal((await send(bad)).code,403);
+  const first=await send(good);
+  assert.equal(first.code,200);
+  assert.deepEqual(Object.keys(first.body),['session']);
+  assert.equal((await send(good)).code,403);
+  assert.equal((await send({...good,action:'unlock'})).code,403);
+  const later=await send({action:'begin'});
+  assert.ok(later.body.vercel && !later.body.install && !later.body.optionsJSON);
+});
