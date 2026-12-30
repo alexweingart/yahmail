@@ -148,7 +148,7 @@ function render() {
   <nav class="tabs">${['Mailboxes <b>' + boxes.length + '</b>', 'Assistant access <b>' + clients.length + '</b>', 'Privacy filters'].map((v, i) => btn(v, 'tab:' + i, tab === i ? 'current' : '')).join('')}</nav>
   <section class="card">${rows.join('') || `<div class="empty"><h2>${boxes.length ? 'No access granted' : 'Start with one mailbox'}</h2><p>${boxes.length ? 'Choose which actions an assistant can take.' : 'Only you can add accounts. Assistants start with no access.'}</p>${boxes.length ? btn('Create grant', 'addgrant:0') : btn('Set up mailbox', 'add')}</div>`}</section>
   <p class="sub endpoint">${['Saved settings do not verify sign-in. Test each connection before using it with private mail.', 'Use separate grants for different mailboxes. Revocation blocks new requests.', 'Filters apply to every assistant using that mailbox. English phrase matching may miss sensitive messages or hide ordinary mail.'][tab]}</p>
-  <div class="row card endpoint"><div class="grow"><h3>MCP endpoint</h3><code>${esc(endpoint)}</code></div>${btn('Copy URL', 'copy')}</div>`;
+  ${preview ? '' : `<div class="row card endpoint"><div class="grow"><h3>MCP endpoint</h3><code>${esc(endpoint)}</code></div>${btn('Copy URL', 'copy')}</div>` }`;
 }
 function modal(title, body, submit, action, extra = '') {
   panel.innerHTML = `<form><div class="top"><h2 id="title">${title}</h2>${btn('Close', 'close', 'link')}</div>${body}<div role="alert" class="error"></div><div class="actions">${extra}<button class="primary">${submit}</button></div></form>`;
@@ -214,7 +214,7 @@ function mailboxDetails(user, provider) {
   modal(
     '2 / 3 · Mailbox details',
     `<p>${att ? 'AT&amp;T Mail' : 'Yahoo Mail'} · ${esc(user)}</p><label>Mailbox label<input name="label" required placeholder="Personal" maxlength="60"></label><label>Folder<input name="folder" value="INBOX" required></label>
- ${preview ? '<p>Demo mode skips credentials.</p>' : `<p><a href="${att ? 'https://www.att.com/support/article/email-support/KM1240308/' : 'https://login.yahoo.com/account/security'}" target="_blank" rel="noreferrer">Create a dedicated ${att ? 'secure mail key' : 'app password'} ↗</a></p><label>${att ? 'AT&amp;T secure mail key' : 'Yahoo app password'}<input name="password" type="password" autocomplete="new-password" required></label><div class="sub">Never use your primary password. This credential may grant more access than the assistant tools.</div>`}`,
+ ${preview ? `<p>In live setup, you’ll need ${att ? 'an AT&amp;T secure mail key' : 'a Yahoo app password'}. This demo skips credentials.</p>` : `<p><a href="${att ? 'https://www.att.com/support/article/email-support/KM1240308/' : 'https://login.yahoo.com/account/security'}" target="_blank" rel="noreferrer">Create a dedicated ${att ? 'secure mail key' : 'app password'} ↗</a></p><label>${att ? 'AT&amp;T secure mail key' : 'Yahoo app password'}<input name="password" type="password" autocomplete="new-password" required></label><div class="sub">Never use your primary password. This credential may grant more access than the assistant tools.</div>`}`,
     'Choose filters',
     (f) => {
       if (!f.label.trim() || !f.folder.trim())
@@ -421,6 +421,7 @@ document.addEventListener('click', async (e) => {
     c = state?.clients?.[i];
   switch (kind) {
     case 'exit':
+      if (location.hash === '#demo') history.replaceState(null, '', location.pathname);
       location.reload();
       break;
     case 'preview':
@@ -500,6 +501,13 @@ document.addEventListener('click', async (e) => {
   }
 });
 async function start() {
+  if (location.hash === '#demo') {
+    preview = true;
+    state = { version: 0, authMode: 'keys', mailboxes: [], clients: [] };
+    render();
+    wizard();
+    return;
+  }
   try {
     const response = await fetch('/api/admin', {
       cache: 'no-store',
