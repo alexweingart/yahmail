@@ -1,3 +1,4 @@
+import { detectProvider } from './provider.js';
 const $ = (s) => document.querySelector(s);
 const view = $('#view'),
   panel = $('#panel'),
@@ -183,32 +184,52 @@ async function save(next, message) {
     toast(message);
   }
 }
-function wizard(provider) {
-  if (!provider)
-    return modal(
-      '1 / 3 · Choose a provider',
-      `<p>Use a separate app credential for this mailbox.</p><label>Mail service<select name="provider"><option value="yahoo">Yahoo Mail</option><option value="att">AT&amp;T Mail (@att.net)</option></select></label>`,
-      'Continue',
-      (f) => wizard(f.provider),
-    );
+function wizard(user = '') {
+  modal(
+    '1 / 3 · Email address',
+    `<label>Email address<input required type="email" name="user" autocomplete="email" value="${esc(user)}" placeholder="name@att.net"></label>
+    <p class="sub">We’ll check the domain on this device to find your mail service.${preview ? ' Use a fictional address for this demo.' : ''}</p>`,
+    'Continue',
+    (f) => {
+      const address = f.user.trim();
+      const provider = detectProvider(address);
+      if (provider) return mailboxDetails(address, provider);
+      modal(
+        'Check your mail service',
+        `<p>We couldn’t identify the provider for <strong>${esc(address)}</strong>.</p>
+        <p>Continue only if this is a Yahoo Mail address. AT&amp;T setup currently supports @att.net addresses only.</p>`,
+        'Use Yahoo Mail',
+        () => mailboxDetails(address, 'yahoo'),
+        btn('Edit address', 'add', 'link'),
+      );
+      panel.querySelector('[data-act="add"]').onclick = (event) => {
+        event.stopPropagation();
+        wizard(address);
+      };
+    },
+  );
+}
+function mailboxDetails(user, provider) {
   const att = provider === 'att';
   modal(
     '2 / 3 · Mailbox details',
-    `<p>${att ? 'AT&amp;T Mail' : 'Yahoo Mail'} · TLS on port 993</p><label>Mailbox label<input name="label" required placeholder="Personal" maxlength="60"></label><label>Email address<input required type="email" name="user" placeholder="${preview ? 'name@example.invalid' : att ? 'name@att.net' : 'name@yahoo.com'}"></label><label>Folder<input name="folder" value="INBOX" required></label>
+    `<p>${att ? 'AT&amp;T Mail' : 'Yahoo Mail'} · ${esc(user)}</p><label>Mailbox label<input name="label" required placeholder="Personal" maxlength="60"></label><label>Folder<input name="folder" value="INBOX" required></label>
  ${preview ? '<p>Demo mode skips credentials.</p>' : `<p><a href="${att ? 'https://www.att.com/support/article/email-support/KM1240308/' : 'https://login.yahoo.com/account/security'}" target="_blank" rel="noreferrer">Create a dedicated ${att ? 'secure mail key' : 'app password'} ↗</a></p><label>${att ? 'AT&amp;T secure mail key' : 'Yahoo app password'}<input name="password" type="password" autocomplete="new-password" required></label><div class="sub">Never use your primary password. This credential may grant more access than the assistant tools.</div>`}`,
     'Choose filters',
     (f) => {
-      if (!preview && att && !/@att\.net$/i.test(f.user))
-        throw Error('Enter an @att.net address.');
       if (!f.label.trim() || !f.folder.trim())
         throw Error('Enter a label and folder.');
       rules(
-        { ...f, id: crypto.randomUUID(), provider, privacy: defaults() },
+        { ...f, user, id: crypto.randomUUID(), provider, privacy: defaults() },
         true,
       );
     },
-    btn('Back', 'add', 'link'),
+    btn('Edit address', 'add', 'link'),
   );
+  panel.querySelector('[data-act="add"]').onclick = (event) => {
+    event.stopPropagation();
+    wizard(user);
+  };
 }
 function modeLabel(value) {
   return value === true ? 'Block' : value === 'redact' ? 'Redact' : 'Off';

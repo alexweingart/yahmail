@@ -4,7 +4,9 @@ Use one private deployment per mailbox. YahMail issues separate OAuth grants to 
 
 For **Render, Railway, Fly.io, Docker Compose or plain Node.js**, start with the [portable setup](portable.md). It replaces steps 1–3 below and uses SQLite on a persistent disk instead of Vercel Blob. The pairing and permission steps are the same.
 
-## Choose a mailbox
+## Connect a mailbox
+
+For live mail, use `MAIL_MODE=auto` to recognize @att.net, @yahoo.com, @ymail.com and @rocketmail.com from `MAIL_USER`. Other domains require an explicit supported provider below. Keep `demo` for fictional mail.
 
 | Mail service | `MAIL_MODE` | `MAIL_USER` | `MAIL_KEY` |
 | --- | --- | --- | --- |
