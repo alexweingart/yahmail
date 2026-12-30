@@ -13,7 +13,7 @@ console.log(
 );
 for await (const line of createInterface({ input: process.stdin })) {
   if (line === 'exit') break;
-  if (!/^(chatgpt|claude) [\w-]{43}$/.test(line)) continue;
+  if (!/^(chatgpt|claude|local|hosted) [\w-]{43}$/.test(line)) continue;
   const [name, id] = line.split(' ');
   const signature = sign(
     null,

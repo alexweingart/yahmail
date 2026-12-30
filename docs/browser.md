@@ -47,7 +47,7 @@ Open the private file in your regular browser first. Choose access and privacy i
 
 1. Verify the domain in the private file and choose **Continue to private setup**. The file expires after 24 hours. The browser session lasts 30 minutes. Reopen the file if the session expires before saving.
 2. Review the account, permissions and privacy filters. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/support/article/email-support/KM1240308/) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Verify and connect. The server opens the Inbox read-only without fetching messages or testing sends.
-3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins, select + and add a custom MCP server. In Claude, open Customize → Connectors → Add → Custom → Web. Choose OAuth and automatic client registration. Each service requires custom MCP access and its own approval.
+3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins, select + and add a custom MCP server. In Claude, open Customize → Connectors → Add → Custom → Web. Choose OAuth and automatic client registration. See [other compatible clients](clients.md) for local apps and hosted callbacks. Each service requires custom MCP access and its own approval.
 4. In the same browser profile, approve only your own request after reviewing the domain, client and listed permissions. Check the app's confirmation settings. For a first check, ask for the subject of a familiar message. Do not send or change mail as a test without explicit approval.
 
 ## Recovery and storage

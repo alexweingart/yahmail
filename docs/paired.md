@@ -1,4 +1,6 @@
-# Pair ChatGPT and Claude with Yahoo or AT&T Mail
+# Pair an MCP client with Yahoo or AT&T Mail
+
+For Codex CLI, local apps and other hosted assistants, see [compatible MCP clients](clients.md).
 
 For a fresh deployment, use [browser setup](browser.md) to connect directly to the Inbox and approve requests without a pairing terminal. The instructions below cover the advanced terminal workflow.
 

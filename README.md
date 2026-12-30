@@ -10,6 +10,8 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 ## Get started
 
+- **[Connect other MCP clients](docs/clients.md)** with Streamable HTTP, OAuth dynamic registration and PKCE. Local clients use a loopback callback. Additional hosted callbacks require explicit configuration.
+
 - **[Set up in your browser](docs/browser.md)** for a new personal Inbox. A hosting agent prepares your private setup file. Enter a dedicated mail key on your own server, then approve ChatGPT or Claude in that browser. Choose read and write or read only.
 
 - **Explore the dashboard** with `npm ci --ignore-scripts` and `npm run dashboard` on Node 24. Open [the local dashboard](http://127.0.0.1:8787/) and choose **Explore with sample data**. No email or admin key is needed for the simulation.

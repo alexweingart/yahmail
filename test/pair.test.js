@@ -6,6 +6,9 @@ const origin = 'https://example.com';
 for (const [name, redirect_uri, mode] of [
   ['chatgpt', 'https://chatgpt.com/connector_platform_oauth_redirect'],
   ['claude', 'https://claude.ai/api/mcp/auth_callback'],
+  ['local', 'http://127.0.0.1:58721/callback'],
+  ['local', 'http://localhost:6274/oauth/callback'],
+  ['hosted', 'https://assistant.example.org/oauth/return'],
 ].flatMap(([name, uri]) => [
   [name, uri, 'demo'],
   [name, uri, 'yahoo'],
@@ -19,6 +22,7 @@ for (const [name, redirect_uri, mode] of [
       const { publicKey, privateKey } = generateKeyPairSync('ed25519');
       const env = {
         AUTH_MODE: 'paired',
+        PAIR_HTTPS_CALLBACKS: 'https://assistant.example.org/oauth/return',
         MAIL_MODE: mode,
         ...(mode === 'yahoo'
           ? {
@@ -90,6 +94,11 @@ for (const [name, redirect_uri, mode] of [
       const t = await p.token(request);
       await assert.rejects(p.token(request));
       const bearer = 'Bearer ' + t.access_token;
+      if (name === 'hosted') {
+        const removed = paired({ ...env, PAIR_HTTPS_CALLBACKS: '' }, db);
+        await assert.rejects(removed.access(bearer));
+        assert.throws(() => removed.start(params));
+      }
       assert.equal((await p.access(bearer)).client.name, name);
       await assert.rejects(
         paired(
