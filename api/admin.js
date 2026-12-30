@@ -1,3 +1,4 @@
+import { browserOrigin } from '../lib/browser.js';
 import { timingSafeEqual } from 'node:crypto';
 import { adminSettings, Conflict, InvalidSettings } from '../lib/settings.js';
 
@@ -34,6 +35,14 @@ export default async function admin(req, res) {
   const respond = (status, value) =>
     res.writeHead(status).end(JSON.stringify(value));
   const env = process.env;
+  if (env.YAHMAIL_OWNER_KEY) {
+    try {
+      const home = browserOrigin(env);
+      if ('https://' + req.headers.host !== home)
+        return respond(403, {authMode:'browser',home});
+      return respond(200,{authMode:'browser'});
+    } catch { return respond(503,{authMode:'browser',invalid:true}); }
+  }
   const origin =
     env.PUBLIC_ORIGIN ||
     (env.VERCEL_PROJECT_PRODUCTION_URL

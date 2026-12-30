@@ -10,6 +10,12 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 ## Get started
 
+**New • Browser setup** — [Start a private, read-only installation](docs/browser.md) with a password manager and your own Vercel account. No terminal or existing server required.
+
+[![Deploy a private YahMail project](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Ftree%2Fbrowser-setup&project-name=yahmail-private&repository-name=yahmail-private&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D&env=YAHMAIL_OWNER_KEY&envDescription=Generate%20and%20save%20a%20random%2040-character%20alphanumeric%20owner%20key%20in%20your%20password%20manager.%20Use%20the%20same%20key%20on%20your%20deployment.%20Never%20use%20a%20mail%20password.&envLink=https%3A%2F%2Fgithub.com%2Falexweingart%2Fyahmail%2Fblob%2Fbrowser-setup%2Fdocs%2Fbrowser.md)
+
+## Other installation options
+
 - **Explore the dashboard** with `npm ci --ignore-scripts` and `npm run dashboard` on Node 24. Open [the local dashboard](http://127.0.0.1:8787/) and choose **Explore with sample data**. No email or admin key is needed for the simulation.
 - **Set up a mailbox** with the [dashboard guide](docs/dashboard.md). Start with a test account and a dedicated folder.
 - **Connect ChatGPT and Claude to one Yahoo or AT&T mailbox** with [single-owner OAuth pairing](docs/paired.md). Choose [Render, Railway, Fly.io, Docker Compose or a Node.js server](docs/portable.md) with SQLite, or use private Vercel Blob storage on Vercel. The OAuth connection is between the assistant and YahMail. The server signs in with a dedicated Yahoo app password or AT&T secure mail key. You do not need a separate OAuth provider.

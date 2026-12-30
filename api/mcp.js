@@ -1,3 +1,4 @@
+import { runtime } from '../lib/browser.js';
 import { paired } from '../lib/pair.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { access } from '../lib/access.js';
@@ -13,7 +14,9 @@ const limits = {
 const ownerReads = readSession(undefined, undefined, limits.imap);
 
 export default async function handler(req, res) {
-  const env = process.env;
+  let env;
+  try { env = await runtime(req); }
+  catch { return res.writeHead(503, {'Cache-Control':'no-store'}).end(); }
   res.setHeader('Cache-Control', 'no-store');
   if (
     env.AUTH_MODE === 'paired' &&

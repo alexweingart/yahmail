@@ -1,3 +1,4 @@
+import { runtime } from '../lib/browser.js';
 import { writeScopes } from '../lib/paired-actions.js';
 import { paired, PairingApprovalRequired } from '../lib/pair.js';
 import { approvalSteps, sendPairingPage } from '../lib/pairing-page.js';
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
       .writeHead(status, { 'Content-Type': 'application/json' })
       .end(JSON.stringify(data));
   try {
-    const env = process.env;
+    const env = await runtime(req);
     const oauth = paired(env);
     if (req.headers.host !== new URL(env.PUBLIC_ORIGIN).host) throw Error();
     const url = new URL(req.url, env.PUBLIC_ORIGIN);
@@ -89,7 +90,12 @@ export default async function handler(req, res) {
         <p>${description}</p>
         <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
         <p>Continue only if you started this connection in your own account.</p>
-        ${approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
+        ${env.browserApproval ? `<form method="post" action="/api/oauth/finish">
+          <input type="hidden" name="request" value="${id}">
+          <label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin: .4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+          <p>Check the domain against your Vercel project before entering the owner key. Never enter your email password here.</p>
+          <button>Allow read-only access</button></form>` :
+          approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
           <p>Authorize mark, move, archive, draft, send, reply and Trash.
           Actions run as soon as the assistant submits them.</p>
@@ -119,8 +125,17 @@ export default async function handler(req, res) {
       }
       let location;
       try {
-        location = await oauth.finish(ticket);
+        let proof;
+        if (env.browserApproval) {
+          if (wantsActions || req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded')
+            throw Error();
+          proof = typeof req.body === 'string' || Buffer.isBuffer(req.body)
+            ? params(new URLSearchParams(req.body.toString())) : req.body;
+        }
+        location = await oauth.finish(ticket, proof);
       } catch (error) {
+        if (env.browserApproval) return sendPairingPage(res,'Approval failed',
+          '<p>Check your owner key and restart Connect in the assistant. Use only the newest tab. Approval links expire in ten minutes.</p>',403);
         if (!(error instanceof PairingApprovalRequired)) throw error;
         const action = wantsActions ? '/api/oauth/finish?access=actions' : '/api/oauth/finish';
         return sendPairingPage(res, 'Approve in the pairing terminal first', `
@@ -146,6 +161,7 @@ export default async function handler(req, res) {
       if (mime !== 'application/json') throw Error();
       const p = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       if (path === 'register') return send(oauth.register(p), 201);
+      if (env.browserApproval) throw Error();
       await oauth.approve(p);
       return send({ approved: true });
     }

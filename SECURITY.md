@@ -1,5 +1,8 @@
 # Security and release checklist
 
+**[Browser setup](docs/browser.md)** uses a separate random owner key stored in your Vercel project for setup, encryption key derivation and read-only consent. Your private Blob store retains the encrypted mailbox address and dedicated credential until you remove the record or store. The server decrypts them to access your inbox. The legacy terminal helper instructions below apply only to manual deployments.
+
+
 This project is experimental. It has not received an independent security audit.
 
 ## Reporting a concern

@@ -513,7 +513,12 @@ async function start() {
       cache: 'no-store',
       redirect: 'error',
     });
-    if (response.ok && (await response.json()).authMode === 'paired') {
+    const info = await response.json();
+    if (info.authMode === 'browser') {
+      const { install } = await import('./install.js');
+      return install(view, info);
+    }
+    if (response.ok && info.authMode === 'paired') {
       view.innerHTML =
         '<h1>Mailbox permissions</h1><section class="card empty"><h2>Manage confirmations in your assistant</h2><p>Open YahMail in ChatGPT app settings or Claude connector permissions. Enabled actions can run immediately, including send, reply and Trash.</p><p>For a confirmation every time, choose Always ask.</p></section>';
       return;
