@@ -1,5 +1,5 @@
 import { browserOrigin, matchesOwner, readBox, saveBox, mailbox } from '../lib/browser.js';
-import { readOwner, registration, enroll, authentication, authenticate, valid, issue } from '../lib/passkey.js';
+import { backupOptions, addBackup, readOwner, registration, enroll, authentication, authenticate, valid, issue } from '../lib/passkey.js';
 import { verifyInbox } from '../lib/mail.js';
 
 export default async function setup(req,res) {
@@ -15,10 +15,11 @@ export default async function setup(req,res) {
         Number(req.headers['content-length']) > 32768)
       return reply(403,{error:'Open your production deployment and try again.'});
     const input = req.body;
+    let extras={};
     if (env.YAHMAIL_INSTALL_PUBLIC) {
       if (!input || JSON.stringify(input).length > 32768) return reply(400,{error:'Invalid request.'});
       let record = await readOwner(env);
-      const denied = () => reply(403,{error:'Verification failed or expired. Reload and use your original browser or saved passkey.'});
+      const denied = () => reply(403,{error:'Verification failed or expired. Reload and use the original Vercel account or a saved passkey. For first setup, use the browser that started the deployment.'});
       if (input.action === 'begin') {
         if (!record) return reply(200,await registration(env));
         const purpose = input.request ? 'oauth:'+input.request : 'setup';
@@ -27,11 +28,16 @@ export default async function setup(req,res) {
       }
       if (input.action === 'enroll' && !record) {
         try { record = await enroll(env,input); } catch { return denied(); }
-        return reply(200,{session:issue(record,'connect',600)});
+        return reply(200,{session:issue(record,'connect',600),...await backupOptions(env,record)});
       }
       if (!record) return denied();
+      if (input.action === 'backup') {
+        try { await addBackup(env,record,input); } catch { return denied(); }
+        return reply(200,{saved:true});
+      }
       if (input.action === 'unlock') {
         try { await authenticate(env,record,'setup',input); } catch { return denied(); }
+        extras=await backupOptions(env,record);
       } else if (input.action !== 'connect' || !valid(record,'connect',input.session) || !input.preferences) {
         return denied();
       }
@@ -39,9 +45,9 @@ export default async function setup(req,res) {
     } else if (!matchesOwner(env,input?.owner))
       return reply(401,{error:'Check the owner key you saved in Vercel.'});
     const current = await readBox(env);
-    if (current) return reply(200,{ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
+    if (current) return reply(200,{...extras,ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
     if (input.action === 'unlock' && env.YAHMAIL_INSTALL_PUBLIC)
-      return reply(200,{session:issue({root:env.installRoot},'connect',600)});
+      return reply(200,{...extras,session:issue({root:env.installRoot},'connect',600)});
     if (input.action === 'check') return reply(200,{ready:false});
     if (input.action !== 'connect') return reply(400,{error:'Invalid step.'});
     let box;

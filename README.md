@@ -12,7 +12,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 - **[Connect other MCP clients](docs/clients.md)** with Streamable HTTP, OAuth dynamic registration and PKCE. Local clients use a loopback callback. Additional hosted callbacks require explicit configuration.
 
-**New • Browser setup** — [Start a private installation with read-only or read/write access](docs/browser.md) with a passkey and your own Vercel account. No terminal or existing server required.
+**New • Browser setup** — [Start a private installation with read-only or read/write access](docs/browser.md) using Sign in with Vercel or a passkey. No terminal or existing server required.
 
 [![Deploy a private YahMail project](https://vercel.com/button)](https://yahmail.vercel.app/#deploy)
 

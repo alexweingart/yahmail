@@ -1,7 +1,9 @@
+import {beginLogin} from './vercel-login.js';
 import { startRegistration, startAuthentication } from './webauthn.js';
 import { detectProvider } from './provider.js';
 
 export function install(view, info) {
+  let viaVercel=false;
   let session = '', owner = '', email = '', timer;
   const shell = (step, title, content) => {
     view.innerHTML = `<section class="card setup">
@@ -45,7 +47,7 @@ export function install(view, info) {
   };
   async function passkey() {
     shell(1,'Checking your project…','<p>Looking for a saved passkey.</p>');
-    if (!window.PublicKeyCredential) return error('Open this site in a browser that supports passkeys.');
+
     let begin;
     try { begin = await send({action:'begin'}); }
     catch (e) { return error(e.message); }
@@ -56,6 +58,36 @@ export function install(view, info) {
       timer = setTimeout(() => location.reload(),600000);
       address();
     };
+    if (begin.vercel) {
+      viaVercel=true;
+      shell(1, install?'Confirm your installation':'Unlock YahMail',`
+        <p>${install?'Check this production domain in Vercel. Use the same browser and account that started setup.':'Sign in with the Vercel account linked to this installation.'}</p>
+        <form><button class="primary" type="submit">Sign in with Vercel</button></form>
+        ${!install && optionsJSON?'<button id="fallback">Use backup passkey</button>':''}
+        <p class="sub">Allow the sign-in pop-up. YahMail checks your Vercel account ID. Your mailbox stays on this server.</p>`);
+      submit(async()=>{
+        const challenge=begin.challenge ?? optionsJSON.challenge;
+        const proof=await beginLogin().login(challenge,install);
+        const state=await send({action:install?'enroll':'unlock',token,challenge,...proof});
+        if (!state.backup) return proceed(state);
+        shell(1,'Add a backup passkey?',`<p>A backup lets you approve connections if Vercel sign-in is unavailable. You can also add one the next time you sign in.</p>
+          <form><button class="primary" type="submit">Create backup passkey</button></form>
+          <button id="skip">Continue without a passkey</button>`);
+        view.querySelector('#skip').onclick=()=>proceed(state);
+        submit(async()=>{
+          const response=await startRegistration({optionsJSON:state.backup.optionsJSON});
+          await send({action:'backup',token:state.backup.token,response});
+          proceed(state);
+        });
+      });
+      const fallback=view.querySelector('#fallback');
+      if (fallback) fallback.onclick=async()=>{
+        try { proceed(await send({action:'unlock',token,response:await startAuthentication({optionsJSON})})); }
+        catch {error('Could not verify the backup passkey. Reload to try again.');}
+      };
+      return;
+    }
+    if (!window.PublicKeyCredential) return error('Open this site in a browser that supports passkeys.');
     if (!install) {
       shell(1,'Unlock YahMail',`<p>Use the passkey saved for this project.</p>
         <form><button class="primary" type="submit">Use passkey</button></form>`);
@@ -116,7 +148,7 @@ export function install(view, info) {
   function credential(provider) {
     const att = provider === 'att';
     const label = att ? 'AT&amp;T secure mail key' : 'Yahoo app password';
-    const url = att ? 'https://www.att.com/support/article/email-support/KM1240308/' : 'https://login.yahoo.com/account/security';
+    const url = att ? 'https://www.att.com/acctmgmt/myprofile/overview?flow=settings' : 'https://login.yahoo.com/account/security';
     shell(2,'Verify your inbox',`
       <p><strong id="email"></strong> <button id="edit" class="link">Edit</button></p>
       <form>
@@ -131,8 +163,8 @@ export function install(view, info) {
       <p class="sub">Unchecked categories can reach your assistant. Filters can miss sensitive mail.</p></fieldset>
       <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
       <details><summary>Help me get a key</summary>
-      <p>${att?'In myAT&amp;T, open Profile → Sign-in info → Secure mail key. Select your address and add a key named YahMail.':'In Yahoo Account Security, choose External connections → Create app password. Name it YahMail.'} Copy the key and return here.</p>
-      <a href="${url}" target="_blank" rel="noreferrer">Open ${att?'AT&amp;T instructions':'Yahoo Account Security'} ↗</a></details>
+      <p>${att?'Under Email account, check your address and choose Add a secure mail key. Name it YahMail and select Create.':'In Yahoo Account Security, choose External connections → Create app password. Name it YahMail.'} Copy the key and return here.</p>
+      <a href="${url}" target="_blank" rel="noreferrer">Open ${att?'AT&amp;T Settings':'Yahoo Account Security'} ↗</a></details>
       <p class="sub">Never use your regular password. Your private server checks Inbox access without reading messages or sending mail. It encrypts the key in your private Blob store. The key has broader access than your assistant.</p>
       <p class="sub"><a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
       <label class="consent"><input type="checkbox" name="consent" required> I approve these permissions and sharing retrieved mail with my assistant.</label>
@@ -152,7 +184,7 @@ export function install(view, info) {
   }
   function ready(user,access) {
     session = '';
-    const method = info.passkey ? 'passkey' : 'owner key';
+    const method = viaVercel ? 'Vercel account or backup passkey' : info.passkey ? 'passkey' : 'owner key';
     owner = '';
     clearTimeout(timer);
     shell(3,'Connect an assistant',`

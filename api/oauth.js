@@ -94,12 +94,12 @@ export default async function handler(req, res) {
         <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
         ${env.passkey ? '<script type="module" src="/approve.js"></script>' : ''}
         <p>Continue only if you started this connection in your own account.</p>
-        ${env.browserApproval ? ownerForm(env.passkey,id, '/api/oauth/finish',actions.length>0) :
+        ${env.browserApproval ? ownerForm(env,id, '/api/oauth/finish',actions.length>0) :
           approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
           <p>Authorize mark, move, archive, draft, send, reply and Trash.
           Actions run as soon as the assistant submits them.</p>
-          ${env.browserApproval ? ownerForm(env.passkey,extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
+          ${env.browserApproval ? ownerForm(env,extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
         </details>` : ''}
         <p>Close this tab to cancel. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
       `, 200, request.redirect_uri);
@@ -184,11 +184,12 @@ export default async function handler(req, res) {
   }
 }
 
-function ownerForm(passkey,id, action, changes) {
+function ownerForm(env,id, action, changes) {
   return `<form method="post" action="${action}">
   <input type="hidden" name="request" value="${id}">
-  ${passkey ? '<input type="hidden" name="owner" required><p>Confirm with your YahMail passkey on this domain.</p><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+  ${env.passkey ? '<input type="hidden" name="owner" required><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
   <p>Check the domain against your Vercel project. Never enter your email password here.</p>`}
   ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I authorize the listed actions. They can run immediately.</label></p>':''}
-  <button>${changes?'Allow listed actions':'Allow read-only access'}</button></form>`;
+  ${env.vercelLogin ? '<button value="vercel">Approve with Vercel</button> ' : ''}
+  ${!env.vercelLogin || env.hasPasskey ? `<button value="passkey">${env.vercelLogin?'Use backup passkey':changes?'Allow listed actions':'Allow read-only access'}</button>` : ''}</form>`;
 }
