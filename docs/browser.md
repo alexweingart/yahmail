@@ -16,7 +16,7 @@ Check that the domain matches your own Vercel production project. Choose **Sign 
 
 Choose **Read and write** (preselected) for search, read, mark, move, archive, draft, send, reply and Trash, or **Read only** for search and reading. Both privacy filters start unchecked. Select them to hide verification codes and financial messages. Confirm your choices before saving. Write grants require an additional action approval on your own domain. Existing read-only installations remain read-only with the original filters. To change saved choices, follow the reset instructions below.
 
-Verify and save opens INBOX read-only with TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
+**Approve and connect Inbox** opens INBOX read-only with TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
 
 ## 3. Add your assistant
 

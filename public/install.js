@@ -160,24 +160,18 @@ export function install(view, info) {
       <fieldset><legend>Privacy filters</legend>
       <label><input type="checkbox" name="codes"> Hide verification codes</label>
       <label><input type="checkbox" name="financial"> Hide financial messages</label>
-      <p class="sub">Unchecked categories can reach your assistant. Filters can miss sensitive mail.</p></fieldset>
+      </fieldset>
       <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
-      <details><summary>Help me get a key</summary>
+      <details open><summary>Help me get a key</summary>
       <p>Open <a href="${url}" target="_blank" rel="noopener noreferrer">${att?'AT&amp;T Settings':'Yahoo Account Security'} ↗</a>.
       ${att?'Under <strong>Email account</strong>, check your address and select <strong>Add a secure mail key</strong>. Name it YahMail and select Create.':'Check your Yahoo address and select <strong>External connections → Create app password</strong>. Name it YahMail. If AT&amp;T opens, use a private window for the Yahoo link and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p></details>
-      <p class="sub">Never use your regular password. Your private server checks Inbox access without reading messages or sending mail. It encrypts the key in your private Blob store. The key has broader access than your assistant.</p>
-      <p class="sub"><a href="https://github.com/alexweingart/yahmail/blob/main/docs/hosting.md#yahoo-developer-access" target="_blank" rel="noreferrer">Review provider restrictions</a> before connecting.</p>
-      <label class="consent"><input type="checkbox" name="consent" required> I approve these permissions and sharing retrieved mail with my assistant.</label>
-      <button class="primary" type="submit">Verify and save</button></form>`);
+      <button class="primary" type="submit">Approve and connect Inbox</button></form>`);
     view.querySelector('#email').textContent = email;
     view.querySelector('#edit').onclick = address;
-    view.querySelectorAll('fieldset').forEach(field=>field.onchange=()=>{
-      view.querySelector('[name=consent]').checked=false;
-    });
     submit(async f => {
       view.querySelector('#edit').disabled = true;
       try {
-        const state = await send({action:'connect',email,key:f.key,yahoo:!att,preferences:{access:f.access,codes:!!f.codes,financial:!!f.financial,consent:!!f.consent}});
+        const state = await send({action:'connect',email,key:f.key,yahoo:!att,preferences:{access:f.access,codes:!!f.codes,financial:!!f.financial,consent:true}});
         ready(state.email,state.access);
       } finally { const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
     });
