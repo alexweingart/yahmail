@@ -1,5 +1,8 @@
 # YahMail privacy policy
 
+**[Browser setup](docs/browser.md)** uses a separate random owner key stored in your Vercel project for setup, encryption key derivation and read-only consent. Your private Blob store retains the encrypted mailbox address and dedicated credential until you remove the record or store. The server decrypts them to access your inbox. The legacy terminal helper instructions below apply only to manual deployments.
+
+
 Updated December 20, 2026
 
 YahMail is open-source software you deploy yourself. This policy describes the software as published by Alex Weingart. Each operator chooses where to run it, which accounts to connect and which services may receive data. If someone else runs your server, ask them about their settings, retention and privacy practices before connecting.

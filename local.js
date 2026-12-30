@@ -11,6 +11,7 @@ const assets = new Map([
   ['/favicon.png', ['favicon.png', 'image/png']],
   ['/apple-touch-icon.png', ['apple-touch-icon.png', 'image/png']],
   ['/', ['index.html', 'text/html']],
+  ['/provider.js', ['provider.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
 ]);

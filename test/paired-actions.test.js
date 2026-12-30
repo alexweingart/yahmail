@@ -263,6 +263,17 @@ test('cached ChatGPT scopes require separate signed owner consent to add actions
     );
     return { headers, status, body };
   };
+  delete process.env.PAIR_ACTIONS;
+  const stale = await run('GET', '/api/oauth/authorize?' + request + '+mail.send+mail.trash');
+  assert.equal(stale.status, 200);
+  assert.match(stale.body, /Read-only/);
+  assert.doesNotMatch(stale.body, /Allow mailbox actions/);
+  for (const scope of ['mail.send', 'mail.read mail.unknown']) {
+    const bad = new URLSearchParams(request);
+    bad.set('scope', scope);
+    assert.equal((await run('GET', '/api/oauth/authorize?' + bad)).status, 400);
+  }
+  process.env.PAIR_ACTIONS = env.PAIR_ACTIONS;
   const auth = await run('GET', '/api/oauth/authorize?' + request);
   const cookie = auth.headers['Set-Cookie']
     .map((s) => s.split(';')[0])
@@ -281,7 +292,10 @@ test('cached ChatGPT scopes require separate signed owner consent to add actions
       privateKey,
     ).toString('base64url'),
   });
-  assert.equal((await run('POST', '/api/oauth/finish', cookie)).status, 400);
+  const unsigned = await run('POST', '/api/oauth/finish', cookie);
+  assert.equal(unsigned.status, 400);
+  assert.match(unsigned.body, /Approve in the pairing terminal first/);
+  assert.doesNotMatch(unsigned.body, /access=actions/);
   const result = await run('POST', '/api/oauth/finish?access=actions', cookie);
   assert.equal(result.status, 303);
   const code = new URL(result.headers.Location).searchParams.get('code');

@@ -1,4 +1,7 @@
-import { paired } from '../lib/pair.js';
+import { runtime } from '../lib/browser.js';
+import { writeScopes } from '../lib/paired-actions.js';
+import { paired, PairingApprovalRequired } from '../lib/pair.js';
+import { approvalSteps, sendPairingPage } from '../lib/pairing-page.js';
 const cookie = '__Host-yahmail';
 function params(q) {
   const entries = [...q];
@@ -23,7 +26,7 @@ export default async function handler(req, res) {
       .writeHead(status, { 'Content-Type': 'application/json' })
       .end(JSON.stringify(data));
   try {
-    const env = process.env;
+    const env = await runtime(req);
     const oauth = paired(env);
     if (req.headers.host !== new URL(env.PUBLIC_ORIGIN).host) throw Error();
     const url = new URL(req.url, env.PUBLIC_ORIGIN);
@@ -36,6 +39,14 @@ export default async function handler(req, res) {
         return send(oauth.discovery);
       if (path !== 'authorize') throw Error();
       const request = params(url.searchParams);
+      // A cached ChatGPT registration may request actions after a downgrade.
+      // Remove only known writes. Never turn a write-only request into default access.
+      if (request.scope && !oauth.discovery.scopes_supported.includes('mail.mark')) {
+        const requested = request.scope.split(/ +/);
+        if (requested.some((s) => s === 'mail.search' || s === 'mail.read')) {
+          request.scope = requested.filter((s) => !writeScopes.includes(s)).join(' ');
+        }
+      }
       const { ticket, name, id, label, scope, actions } = oauth.start(request);
       // A previously registered client may still ask for its original scopes.
       // The optional owner choice needs an independent signature and POST.
@@ -65,31 +76,76 @@ export default async function handler(req, res) {
           (extra ? 600 : 0) +
           attrs,
       ]);
-      res.setHeader(
-        'Content-Security-Policy',
-        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://chatgpt.com https://claude.ai",
-      );
-      return res
-        .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        .end(
-          `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YahMail approval</title><main><h1>Connect ${name === 'claude' ? 'Claude' : 'ChatGPT'} to YahMail</h1><p>${actions.length ? 'Mailbox actions' : 'Read-only'} · ${label} · up to 30 days</p><p>${scope.includes('mail.read') ? 'Can read message bodies. ' : ''}${scope.includes('mail.search') ? 'Can search headers. ' : ''}${actions.length ? 'Requested actions include ' + actions.map((s) => s.slice(5)).join(', ') + '. Your assistant controls confirmation. YahMail runs authorized actions immediately. No permanent deletion.' : 'No sending or changes.'}</p><p>Approve this request on your own computer within ten minutes. Only approve a connection you started in your own account.</p><pre>${name} ${id}</pre><form method="post" action="/api/oauth/finish"><button>Allow listed access</button></form>${extra ? `<hr><h2>Optional owner upgrade</h2><p>ChatGPT requested read-only access. You can authorize mark, move, archive, draft, send, reply and Trash. Your assistant controls confirmation. YahMail runs authorized actions immediately. There is no permanent deletion. Sign only the code for your choice.</p><pre>${name} ${extra.id}</pre><form method="post" action="/api/oauth/finish?access=actions"><button>Allow mailbox actions</button></form>` : ''}<p>Close this tab to cancel.</p></main></html>`,
-        );
+      const heading = `Connect ${name === 'claude' ? 'Claude' : 'ChatGPT'} to YahMail`;
+      const permissions = [
+        scope.includes('mail.search') && 'Search message headers',
+        scope.includes('mail.read') && 'Read message bodies',
+        ...actions.map((action) => action.slice(5)),
+      ].filter(Boolean);
+      const description = actions.length
+        ? 'Mail actions can run as soon as the assistant submits them.'
+        : 'This connection can search or read mail, according to the permissions below.';
+      return sendPairingPage(res, heading, `
+        <p><strong>${actions.length ? 'Mailbox actions' : 'Read-only'}</strong> · ${label} · up to 30 days</p>
+        <p>${description}</p>
+        <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
+        <p>Continue only if you started this connection in your own account.</p>
+        ${env.browserApproval ? `<form method="post" action="/api/oauth/finish">
+          <input type="hidden" name="request" value="${id}">
+          <label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin: .4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+          <p>Check the domain against your Vercel project before entering the owner key. Never enter your email password here.</p>
+          <button>Allow read-only access</button></form>` :
+          approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
+        ${extra ? `<details><summary>Optional mailbox actions</summary>
+          <p>Authorize mark, move, archive, draft, send, reply and Trash.
+          Actions run as soon as the assistant submits them.</p>
+          ${approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
+        </details>` : ''}
+        <p>Close this tab to cancel. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
+      `);
+
     }
     if (req.method !== 'POST' || Number(req.headers['content-length']) > 16384)
       throw Error();
     if (path === 'finish') {
       if (req.headers.origin !== env.PUBLIC_ORIGIN)
         return send({ error: 'invalid_origin' }, 403);
+      const wantsActions = url.searchParams.get('access') === 'actions';
       const selected =
-        url.searchParams.get('access') === 'actions'
+        wantsActions
           ? cookie + '-actions'
           : cookie;
       const ticket = req.headers.cookie
         ?.split(/; */)
         .find((s) => s.startsWith(selected + '='))
         ?.slice(selected.length + 1);
-      if (!ticket) return send({ error: 'missing_session' }, 400);
-      const location = await oauth.finish(ticket);
+      if (!ticket) {
+        return sendPairingPage(res, 'Start a new connection',
+          '<p>This approval session is missing or expired. Close this tab and click Connect again in your assistant.</p>', 400);
+      }
+      let location;
+      try {
+        let proof;
+        if (env.browserApproval) {
+          if (wantsActions || req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded')
+            throw Error();
+          proof = typeof req.body === 'string' || Buffer.isBuffer(req.body)
+            ? params(new URLSearchParams(req.body.toString())) : req.body;
+        }
+        location = await oauth.finish(ticket, proof);
+      } catch (error) {
+        if (env.browserApproval) return sendPairingPage(res,'Approval failed',
+          '<p>Check your owner key and restart Connect in the assistant. Use only the newest tab. Approval links expire in ten minutes.</p>',403);
+        if (!(error instanceof PairingApprovalRequired)) throw error;
+        const action = wantsActions ? '/api/oauth/finish?access=actions' : '/api/oauth/finish';
+        return sendPairingPage(res, 'Approve in the pairing terminal first', `
+          <p>Go back to the approval page and paste its request line into your YahMail pairing terminal.
+          Once the terminal confirms approval, try again here.</p>
+          <form method="post" action="${action}"><button>Try again</button></form>
+          <p>If the terminal is closed or the request expired, restart pairing from your assistant.
+          <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
+        `, 400);
+      }
       return res
         .writeHead(303, {
           Location: location,
@@ -105,6 +161,7 @@ export default async function handler(req, res) {
       if (mime !== 'application/json') throw Error();
       const p = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       if (path === 'register') return send(oauth.register(p), 201);
+      if (env.browserApproval) throw Error();
       await oauth.approve(p);
       return send({ approved: true });
     }

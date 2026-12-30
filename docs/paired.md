@@ -1,10 +1,15 @@
 # Pair ChatGPT and Claude with Yahoo or AT&T Mail
 
+**[Browser setup](browser.md)** uses a separate random owner key stored in your Vercel project for setup, encryption key derivation and read-only consent. Your private Blob store retains the encrypted mailbox address and dedicated credential until you remove the record or store. The server decrypts them to access your inbox. The legacy terminal helper instructions below apply only to manual deployments.
+
+
 Use one private deployment per mailbox. YahMail issues separate OAuth grants to ChatGPT and Claude. The server signs in to the mail provider with a dedicated credential. This setup needs no external OAuth service. It does not use Yahoo's OAuth sign-in page.
 
 For **Render, Railway, Fly.io, Docker Compose or plain Node.js**, start with the [portable setup](portable.md). It replaces steps 1–3 below and uses SQLite on a persistent disk instead of Vercel Blob. The pairing and permission steps are the same.
 
-## Choose a mailbox
+## Connect a mailbox
+
+For live mail, use `MAIL_MODE=auto` to recognize @att.net, @yahoo.com, @ymail.com and @rocketmail.com from `MAIL_USER`. Other domains require an explicit supported provider below. Keep `demo` for fictional mail.
 
 | Mail service | `MAIL_MODE` | `MAIL_USER` | `MAIL_KEY` |
 | --- | --- | --- | --- |

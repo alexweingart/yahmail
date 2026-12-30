@@ -67,6 +67,14 @@ for (const [name, redirect_uri, mode] of [
       ])
         assert.throws(() => p.start({ ...params, ...extra }));
       const { id, ticket } = p.start(params);
+      const rotated = paired({
+        ...env,
+        PAIR_REGISTRATION_PUBLIC_KEY: env.PAIR_PUBLIC_KEY,
+        PAIR_PUBLIC_KEY: generateKeyPairSync('ed25519').publicKey
+          .export({ type: 'spki', format: 'der' }).toString('base64url'),
+      }, db);
+      assert.equal(rotated.start(params).name, name);
+      await assert.rejects(rotated.finish(ticket), /Invalid OAuth request/);
       await assert.rejects(p.finish(ticket));
       const signature = sign(
         null,
