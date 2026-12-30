@@ -27,3 +27,10 @@ Each grant is limited to the permissions you approve. Review the confirmation co
 ## Disconnect or reset
 
 Disconnect in the assistant. Revoke the dedicated credential at your mail provider to cut off future sign-ins. If you lose all sign-in methods or need to start over, create a new project and private store from the guide. Existing owner-key deployments still use their saved key. Old approvals no longer work on the new deployment. The old encrypted record stays in the old store. Remove obsolete deployments and the dedicated store when you no longer need them. Keep the production domain stable. Changing it also requires fresh setup.
+
+## Direct credential links
+
+- [Yahoo Account Security](https://login.yahoo.com/account/security) → **External connections** → **Create app password**. If Yahoo redirects to AT&T, use a private window for this link and sign in with your Yahoo address. Keep setup open in your regular browser. [Yahoo availability and help](https://help.yahoo.com/kb/account/sln15241.html).
+- [AT&T Settings](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) → **Email account** → **Add a secure mail key**. Check the selected address before creating anything.
+
+Enter credentials only on your own verified deployment. Keep them out of chat.
