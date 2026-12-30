@@ -33,23 +33,11 @@
         <label><input id="codes" type="checkbox" CODES_LOCK>Hide verification codes</label>
         <label><input id="financial" type="checkbox" FINANCE_LOCK>Hide financial messages</label>
         </fieldset>
-        <p id="privacyNote" aria-live="polite"></p>
         <div class="keyhead"><h2 id="credential">Dedicated mail key</h2>
-        <button id="help" type="button" aria-expanded="false" aria-controls="instructions">Help me get a key</button></div>
-        <div id="instructions" hidden><p>Open <a id="provider" target="_blank" rel="noreferrer noopener">account settings ↗</a>. <span id="guide"></span></p></div>
-        <input type="password" id="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-labelledby="credential" aria-describedby="keyhint" placeholder="Type or paste your 16-character key" maxlength="24">
-        <p id="keyhint">Use a dedicated key. Never enter your regular password or paste a key into chat.</p>
-        <p>
-          Your server stores the key encrypted. The key itself can access more
-          than the selected permissions. Retrieved mail goes to your AI
-          provider.
-        </p>
-        <label class="agree"
-          ><input type="checkbox" id="consent" />I’ve checked my provider’s
-          rules and approve this access.</label
-        >
+        <button id="help" type="button" aria-expanded="true" aria-controls="instructions">Help me get a key</button></div>
+        <div id="instructions"><p>Open <a id="provider" target="_blank" rel="noreferrer noopener">account settings ↗</a>. <span id="guide"></span></p></div>
+        <input type="password" id="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-labelledby="credential" placeholder="Type or paste your 16-character key" maxlength="24">
         <button id="save" disabled>Create passkey and connect Inbox</button>
-        <p>Uses a read-only sign-in check. No messages are fetched or sent.</p>
       </section>
       <section id="ready" hidden>
         <small>02 &nbsp; / &nbsp; 02 &nbsp; · &nbsp; ASSISTANT</small>

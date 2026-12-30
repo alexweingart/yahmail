@@ -47,19 +47,6 @@ if (el('setup')) {
   if (choices.get('access') === 'read') el('limited').checked = true;
   for (const id of ['codes', 'financial'])
     if (choices.get(id) === '1') el(id).checked = true;
-  function review() {
-    const visible = [];
-    if (!el('codes').checked) visible.push('verification codes');
-    if (!el('financial').checked) visible.push('financial messages');
-    el('privacyNote').textContent = visible.length
-      ? 'Your assistant may receive ' + visible.join(' and ') + '.'
-      : 'Both filters are on. Some sensitive messages can still get through.';
-    el('consent').checked = false;
-  }
-  review();
-  document
-    .querySelectorAll('fieldset')
-    .forEach((field) => (field.onchange = review));
   el('help').onclick = () => {
     el('instructions').hidden = !el('instructions').hidden;
     el('help').setAttribute(
@@ -74,10 +61,6 @@ if (el('setup')) {
     if (!/^[A-Za-z0-9]{16}$/.test(password))
       return status(
         'Check that you copied the complete 16-character mail key.',
-      );
-    if (!el('consent').checked)
-      return status(
-        'Review your provider’s rules and confirm the access you chose.',
       );
     const privacy = {
       codes: el('codes').checked,

@@ -90,10 +90,6 @@ label:has(:checked) {
   border-color: #7348cc;
   background: #f8f5ff;
 }
-.agree {
-  padding: 8px 0;
-  background: white !important;
-}
 input {
   flex-shrink: 0;
   width: 17px;
@@ -174,10 +170,4 @@ button:hover:enabled {
 }
 #instructions p {
   margin: 0 0 8px;
-}
-#privacyNote {
-  margin: 6px 0;
-}
-#keyhint {
-  margin-top: 6px;
 }
