@@ -1,3 +1,4 @@
+import { clientTitles, clientNotice } from '../lib/clients.js';
 import { paired } from '../lib/pair.js';
 const cookie = '__Host-yahmail';
 function params(q) {
@@ -37,6 +38,7 @@ export default async function handler(req, res) {
       if (path !== 'authorize') throw Error();
       const request = params(url.searchParams);
       const { ticket, name, id, label, scope, actions } = oauth.start(request);
+      const notice = clientNotice(name, request.redirect_uri);
       // A previously registered client may still ask for its original scopes.
       // The optional owner choice needs an independent signature and POST.
       const extra =
@@ -67,12 +69,12 @@ export default async function handler(req, res) {
       ]);
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://chatgpt.com https://claude.ai",
+        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' " + request.redirect_uri,
       );
       return res
         .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         .end(
-          `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YahMail approval</title><main><h1>Connect ${name === 'claude' ? 'Claude' : 'ChatGPT'} to YahMail</h1><p>${actions.length ? 'Mailbox actions' : 'Read-only'} · ${label} · up to 30 days</p><p>${scope.includes('mail.read') ? 'Can read message bodies. ' : ''}${scope.includes('mail.search') ? 'Can search headers. ' : ''}${actions.length ? 'Requested actions include ' + actions.map((s) => s.slice(5)).join(', ') + '. Your assistant controls confirmation. YahMail runs authorized actions immediately. No permanent deletion.' : 'No sending or changes.'}</p><p>Approve this request on your own computer within ten minutes. Only approve a connection you started in your own account.</p><pre>${name} ${id}</pre><form method="post" action="/api/oauth/finish"><button>Allow listed access</button></form>${extra ? `<hr><h2>Optional owner upgrade</h2><p>ChatGPT requested read-only access. You can authorize mark, move, archive, draft, send, reply and Trash. Your assistant controls confirmation. YahMail runs authorized actions immediately. There is no permanent deletion. Sign only the code for your choice.</p><pre>${name} ${extra.id}</pre><form method="post" action="/api/oauth/finish?access=actions"><button>Allow mailbox actions</button></form>` : ''}<p>Close this tab to cancel.</p></main></html>`,
+          `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YahMail approval</title><main><h1>Connect ${clientTitles.get(name)} to YahMail</h1>${notice}<p>${actions.length ? 'Mailbox actions' : 'Read-only'} · ${label} · up to 30 days</p><p>${scope.includes('mail.read') ? 'Can read message bodies. ' : ''}${scope.includes('mail.search') ? 'Can search headers. ' : ''}${actions.length ? 'Requested actions include ' + actions.map((s) => s.slice(5)).join(', ') + '. Your assistant controls confirmation. YahMail runs authorized actions immediately. No permanent deletion.' : 'No sending or changes.'}</p><p>Approve this request on your own computer within ten minutes. Only approve a connection you started in your own account.</p><pre>${name} ${id}</pre><form method="post" action="/api/oauth/finish"><button>Allow listed access</button></form>${extra ? `<hr><h2>Optional owner upgrade</h2><p>ChatGPT requested read-only access. You can authorize mark, move, archive, draft, send, reply and Trash. Your assistant controls confirmation. YahMail runs authorized actions immediately. There is no permanent deletion. Sign only the code for your choice.</p><pre>${name} ${extra.id}</pre><form method="post" action="/api/oauth/finish?access=actions"><button>Allow mailbox actions</button></form>` : ''}<p>Close this tab to cancel.</p></main></html>`,
         );
     }
     if (req.method !== 'POST' || Number(req.headers['content-length']) > 16384)

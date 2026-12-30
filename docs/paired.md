@@ -1,4 +1,6 @@
-# Pair ChatGPT and Claude with Yahoo or AT&T Mail
+# Pair an MCP client with Yahoo or AT&T Mail
+
+For Codex CLI, local apps and other hosted assistants, see [compatible MCP clients](clients.md).
 
 Use one private deployment per mailbox. YahMail issues separate OAuth grants to ChatGPT and Claude. The server signs in to the mail provider with a dedicated credential. This setup needs no external OAuth service. It does not use Yahoo's OAuth sign-in page.
 

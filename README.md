@@ -10,6 +10,8 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 ## Get started
 
+- **[Connect other MCP clients](docs/clients.md)** with Streamable HTTP, OAuth dynamic registration and PKCE. Local clients use a loopback callback. Additional hosted callbacks require explicit configuration.
+
 - **Explore the dashboard** with `npm ci --ignore-scripts` and `npm run dashboard` on Node 24. Open [the local dashboard](http://127.0.0.1:8787/) and choose **Explore with sample data**. No email or admin key is needed for the simulation.
 - **Set up a mailbox** with the [dashboard guide](docs/dashboard.md). Start with a test account and a dedicated folder.
 - **Connect ChatGPT and Claude to one Yahoo or AT&T mailbox** with [single-owner OAuth pairing](docs/paired.md). Choose [Render, Railway, Fly.io, Docker Compose or a Node.js server](docs/portable.md) with SQLite, or use private Vercel Blob storage on Vercel. The OAuth connection is between the assistant and YahMail. The server signs in with a dedicated Yahoo app password or AT&T secure mail key. You do not need a separate OAuth provider.
