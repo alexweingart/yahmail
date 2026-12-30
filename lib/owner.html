@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Connect your Inbox · YahMail</title>
+    <link rel="stylesheet" href="/owner.css" />
+    <script defer src="/owner.js"></script>
+  </head>
+  <body data-mode="OWNER_MODE" data-access="OWNER_ACCESS">
+    <main>
+      <header><span>✉</span> YahMail</header>
+      <section id="setup">
+        <small>01 &nbsp; / &nbsp; 02 &nbsp; · &nbsp; MAILBOX</small>
+        <h1>Connect your Inbox</h1>
+        <p class="address">OWNER_ADDRESS</p>
+        <fieldset>
+          <legend>What can your assistant do?</legend>
+          <label id="full"
+            ><input type="radio" name="scope" value="write" checked /><span
+              ><b>Read and write</b>Search, read, mark, move, archive, draft,
+              send, reply and move to Trash. Actions can run immediately.</span
+            ></label
+          >
+          <label
+            ><input id="limited" type="radio" name="scope" value="read" /><span
+              ><b>Read only</b>Search and read messages.</span
+            ></label
+          >
+        </fieldset>
+        <h2 id="credential">Dedicated mail key</h2>
+        <details>
+          <summary>Help me get a key</summary>
+          <p id="guide"></p>
+          <a id="provider" target="_blank" rel="noreferrer noopener"
+            >Open provider instructions ↗</a
+          >
+        </details>
+        <p>
+          Enter the key here only. Never use your normal password or paste the
+          key in chat.
+        </p>
+        <input
+          type="password"
+          id="password"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-labelledby="credential"
+          placeholder="16-character key"
+          maxlength="24"
+        />
+        <p>
+          Your server stores the key encrypted. The key itself can access more
+          than the selected permissions. Retrieved mail goes to your AI
+          provider. Code and financial filters are on and can miss sensitive
+          content.
+        </p>
+        <label class="agree"
+          ><input type="checkbox" id="consent" />I’ve checked my provider’s
+          rules and approve this access.</label
+        >
+        <button id="save" disabled>Verify and connect Inbox</button>
+        <p>Uses a read-only sign-in check. No messages are fetched or sent.</p>
+      </section>
+      <section id="ready" hidden>
+        <small>02 &nbsp; / &nbsp; 02 &nbsp; · &nbsp; ASSISTANT</small>
+        <h1>Inbox verified</h1>
+        <p id="verified"></p>
+        <p>
+          Use this same browser profile for approval. Keep its site data. Your
+          signing key stays in this browser.
+        </p>
+        <code id="endpoint"></code
+        ><button id="copy">Copy server address</button>
+        <h2>ChatGPT</h2>
+        <p>
+          Open
+          <a href="https://chatgpt.com/" target="_blank" rel="noreferrer"
+            >ChatGPT ↗</a
+          >
+          and choose Plugins → + → Add custom MCP server.
+        </p>
+        <h2>Claude</h2>
+        <p>
+          Open
+          <a href="https://claude.ai/" target="_blank" rel="noreferrer"
+            >Claude ↗</a
+          >
+          and choose Customize → Connectors → Add → Custom → Web.
+        </p>
+        <p>
+          Name it YahMail. Paste the address, choose OAuth with automatic
+          registration, then review and approve your own request. Check your
+          assistant’s confirmation settings before using actions.
+        </p>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 # Pair ChatGPT and Claude with Yahoo or AT&T Mail
 
+For a fresh deployment, use [browser setup](browser.md) to connect directly to the Inbox and approve requests without a pairing terminal. The instructions below cover the advanced terminal workflow.
+
 Use one private deployment per mailbox. YahMail issues separate OAuth grants to ChatGPT and Claude. The server signs in to the mail provider with a dedicated credential. This setup needs no external OAuth service. It does not use Yahoo's OAuth sign-in page.
 
 For **Render, Railway, Fly.io, Docker Compose or plain Node.js**, start with the [portable setup](portable.md). It replaces steps 1–3 below and uses SQLite on a persistent disk instead of Vercel Blob. The pairing and permission steps are the same.

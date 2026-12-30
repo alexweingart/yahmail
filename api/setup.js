@@ -1,0 +1,99 @@
+import {
+  ownerCookie,
+  allowed,
+  available,
+  enroll,
+} from '../lib/browser-owner.js';
+import { verifyInbox } from '../lib/mail.js';
+import { readFileSync } from 'node:fs';
+
+export default async function setup(req, res) {
+  const env = process.env;
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  );
+  const end = (status, text = '') =>
+    res
+      .writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' })
+      .end(text);
+  const blocked = () =>
+    end(
+      403,
+      'Open your private YahMail setup file in the browser you will use to approve connections. If setup is complete, open your assistant instead.',
+    );
+  try {
+    if (
+      !env.BROWSER_SETUP ||
+      'https://' + req.headers.host !== env.PUBLIC_ORIGIN ||
+      req.url.includes('?')
+    )
+      return end(404);
+    const mime = req.headers['content-type']?.split(';')[0];
+    const cookie = (value, seconds) =>
+      res.setHeader(
+        'Set-Cookie',
+        ownerCookie +
+          '=' +
+          value +
+          '; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=' +
+          seconds,
+      );
+    if (Number(req.headers['content-length']) > 4096) return end(413);
+    if (req.method === 'POST' && mime === 'application/x-www-form-urlencoded') {
+      const token =
+        typeof req.body === 'string' || Buffer.isBuffer(req.body)
+          ? new URLSearchParams(String(req.body)).get('launch')
+          : req.body?.launch;
+      if (!allowed(env, token) || !(await available(env))) return blocked();
+      cookie(token, 1800);
+      return res.writeHead(303, { Location: '/api/setup' }).end();
+    }
+    const token = req.headers.cookie
+      ?.split(/; */)
+      .find((s) => s.startsWith(ownerCookie + '='))
+      ?.slice(ownerCookie.length + 1);
+    if (!allowed(env, token)) return blocked();
+    if (req.method === 'GET') {
+      if (!(await available(env))) return blocked();
+      const html = readFileSync(
+        new URL('../lib/owner.html', import.meta.url),
+        'utf8',
+      )
+        .replace('OWNER_ADDRESS', () =>
+          env.MAIL_USER.replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('"', '&quot;'),
+        )
+        .replace('OWNER_MODE', env.MAIL_MODE)
+        .replace(
+          'OWNER_ACCESS',
+          env.PAIR_ACTIONS === 'native' ? 'write' : 'read',
+        );
+      return res
+        .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        .end(html);
+    }
+    if (
+      req.method !== 'POST' ||
+      mime !== 'application/json' ||
+      req.headers.origin !== env.PUBLIC_ORIGIN
+    )
+      return blocked();
+    const data =
+      typeof req.body === 'string' || Buffer.isBuffer(req.body)
+        ? JSON.parse(String(req.body))
+        : req.body;
+    const status = await enroll(env, token, data, verifyInbox);
+    if (status === 201) cookie('', 0);
+    return end(status);
+  } catch {
+    return end(
+      503,
+      'Setup unavailable. Check private storage and the server configuration.',
+    );
+  }
+}

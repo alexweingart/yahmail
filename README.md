@@ -6,9 +6,11 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 **Experimental, self-hosted software.** A private AT&T deployment has been used for read-only mailbox audits and small synthetic PDF uploads through ChatGPT and Claude. The test suite uses simulated providers for writes. Standalone Yahoo accounts, external identity providers and every host or mobile client combination have not been verified live. YahMail is independent of Yahoo and AT&T.
 
-**Before connecting mail**, review the [privacy policy](PRIVACY.md), [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Start with the synthetic demo, then a dedicated folder and read-only access. No developer approval or independent security audit is claimed.
+**Before connecting mail**, review the [privacy policy](PRIVACY.md), [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Choose Inbox access explicitly and review the privacy filters. No developer approval or independent security audit is claimed.
 
 ## Get started
+
+- **[Set up in your browser](docs/browser.md)** for a new personal Inbox. A hosting agent prepares your private setup file. Enter a dedicated mail key on your own server, then approve ChatGPT or Claude in that browser. Choose read and write or read only.
 
 - **Explore the dashboard** with `npm ci --ignore-scripts` and `npm run dashboard` on Node 24. Open [the local dashboard](http://127.0.0.1:8787/) and choose **Explore with sample data**. No email or admin key is needed for the simulation.
 - **Set up a mailbox** with the [dashboard guide](docs/dashboard.md). Start with a test account and a dedicated folder.

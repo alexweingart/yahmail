@@ -1,0 +1,51 @@
+# Connect an Inbox in your browser
+
+Use this guide for a fresh, single-owner deployment. A setup assistant with local file and hosting access can prepare the server and open the private setup file. A chat with no such tools can guide you, but a trusted operator still has to provision the host. Never send a mail key, signing key, setup file or approval request through chat. The public YahMail website hosts instructions only.
+
+## Choose your permissions
+
+Confirm the email address, provider and assistant. Review [provider restrictions](hosting.md#yahoo-developer-access), [privacy](../PRIVACY.md) and [permissions](consent.md) before retrieving mail. AT&T’s key guide explains authentication. It does not establish permission to send mail data to an AI provider. Continue only if permitted.
+
+- **Read and write** is the suggested choice when you want to organize and send mail. It allows search, read, mark, move, archive, draft, send, reply and Trash. Actions can execute immediately. Check confirmation settings in your assistant.
+- **Read only** allows search and reading. The underlying mail key still has wider access. Both options use the Inbox and block recognized security codes and financial messages. Filters can miss sensitive content and do not control outgoing mail.
+
+## Prepare the host
+
+These steps are for the setup agent or host administrator. Ask before changing access. Use a trusted computer, a private source copy, Node 24, a dedicated stable HTTPS origin and a fresh production environment. Do not run an existing dashboard or unrelated scripts on this origin. Check host costs, private storage and outbound TLS to IMAP 993 and SMTP 465. Disable request body, query and cookie logging and apply edge limits. Keep previews separate.
+
+1. On Vercel select Other, keep the repository build settings and attach a new private Blob store to production only. For [portable hosting](portable.md), follow the host-specific disk, TLS and service instructions. Use one instance and a private persistent SQLite volume. Replace the terminal pairing steps with this flow.
+2. Run the following on the owner's computer from the source root, substituting the real origin and an unused private local path outside the repository. Do not use a synced or shared folder. The HTML file contains a bearer credential. Give the owner access on that device only. The command prints only the verifier and expiry to store as BROWSER_SETUP.
+
+```sh
+node scripts/browser-setup.js https://YOUR-HOST /private/path/Start-YahMail.html
+```
+
+3. In production settings, use these values. Generate PAIR_SECRET with a cryptographic random source, 32 bytes in lowercase hex. Pass it directly to the host's sensitive settings. Keep MAIL_USER sensitive too. For Yahoo use MAIL_MODE=yahoo. For AT&T use MAIL_MODE=att and the full @att.net address. Include PAIR_ACTIONS=native only if the owner wants to offer read/write. Omit it for enforced read-only. Leave MAIL_KEY, PAIR_PUBLIC_KEY, PAIR_ACTION_KEY and dashboard settings unset.
+
+```dotenv
+PUBLIC_ORIGIN=https://YOUR-HOST
+AUTH_MODE=paired
+PAIR_SECRET=REPLACE_WITH_RANDOM_HEX
+BROWSER_SETUP=REPLACE_WITH_VERIFIER_AND_EXPIRY
+MAIL_USER=REPLACE_WITH_ADDRESS
+MAIL_MODE=att
+MAIL_FOLDER=INBOX
+HIDE_CODES=block
+HIDE_FINANCIAL=block
+PAIR_ACTIONS=native
+```
+
+4. Deploy. An anonymous visit to /api/setup must return 403. MCP and OAuth remain unavailable until setup completes. Open the owner's private file in their regular Chrome profile and hand over before credential entry. Do not inspect the file contents, clipboard, password fields, cookies or authenticated network traffic. If the user wants help obtaining a key, navigate to the official provider instructions, then let them generate and enter the key themselves.
+
+## Finish in your browser
+
+1. Verify the domain in the private file and choose **Continue to private setup**. The file expires after 24 hours. The browser session lasts 30 minutes. Reopen the file if the session expires before saving.
+2. Review the account and permissions. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/support/article/email-support/KM1240308/) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Verify and connect. The server opens the Inbox read-only without fetching messages or testing sends.
+3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins, select + and add a custom MCP server. In Claude, open Customize → Connectors → Add → Custom → Web. Choose OAuth and automatic client registration. Each service requires custom MCP access and its own approval.
+4. In the same browser profile, approve only your own request after reviewing the domain, client and listed permissions. Check the app's confirmation settings. For a first check, ask for the subject of a familiar message. Do not send or change mail as a test without explicit approval.
+
+## Recovery and storage
+
+The browser keeps a non-exportable Ed25519 key in IndexedDB. Use a trusted browser with persistent site data. Anyone controlling that profile could authorize connections. The server stores the encrypted mailbox credential, public key and access choice in private storage. The host can decrypt the record. Keep BROWSER_SETUP and PAIR_SECRET set after enrollment. Expiry blocks new enrollment without ending existing connections. Access tokens last up to 30 minutes and rotating refresh grants up to 30 days.
+
+If the file leaks before enrollment or expires unused, generate another file, replace BROWSER_SETUP and redeploy. If the browser key is lost, the credential changes or you need to change the access ceiling, disconnect the clients, revoke the old mail key, rotate PAIR_SECRET and BROWSER_SETUP, redeploy and enroll again. Remove obsolete deployments, encrypted records and backups according to your retention policy. Never restore a previous deployment to recover access without reviewing old grants. Existing terminal deployments can continue using [terminal pairing](paired.md).

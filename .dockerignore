@@ -6,3 +6,6 @@
 !hosting/*.js
 !api/*.js
 !lib/*.js
+
+!lib/owner.html
+!public/owner.*

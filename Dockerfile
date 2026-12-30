@@ -10,6 +10,7 @@ COPY package.json ./
 COPY api ./api
 COPY lib ./lib
 COPY hosting ./hosting
+COPY public/owner.* ./public/
 ENV NODE_ENV=production AUTH_MODE=paired MAIL_MODE=demo YAHMAIL_DATA=/data YAHMAIL_BIND=0.0.0.0 PORT=8080
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

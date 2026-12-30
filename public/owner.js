@@ -1,0 +1,148 @@
+'use strict';
+const el = (id) => document.getElementById(id);
+const encode = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+async function signingKey(id, value) {
+  const db = await new Promise((resolve, reject) => {
+    const r = indexedDB.open('yahmail-owner', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('keys');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject();
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('keys', value ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('keys');
+      const r = value ? store.add(value, id) : store.get(id);
+      tx.oncomplete = () => resolve(r.result);
+      tx.onabort = () => reject();
+    });
+  } finally {
+    db.close();
+  }
+}
+function status(text) {
+  el('status').textContent = text;
+}
+if (el('setup')) {
+  const att = document.body.dataset.mode === 'att';
+  if (document.body.dataset.access !== 'write') {
+    el('full').hidden = true;
+    el('limited').checked = true;
+  }
+  el('credential').textContent = att
+    ? 'AT&T secure mail key'
+    : 'Yahoo app password';
+  el('provider').href = att
+    ? 'https://www.att.com/support/article/email-support/KM1240308/'
+    : 'https://login.yahoo.com/account/security';
+  el('guide').textContent = att
+    ? 'In myAT&T, open Profile → Sign-in info → Secure mail key. Select this address, add a key named YahMail, then copy it and return here.'
+    : 'In Yahoo Account Security, open External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
+  el('save').disabled = false;
+  el('save').onclick = async () => {
+    const input = el('password');
+    const password = input.value.replace(/ /g, '');
+    if (!/^[A-Za-z0-9]{16}$/.test(password))
+      return status(
+        'Check that you copied the complete 16-character mail key.',
+      );
+    if (!el('consent').checked)
+      return status(
+        'Review your provider’s rules and confirm the access you chose.',
+      );
+    const access = document.querySelector('[name=scope]:checked').value;
+    input.value = '';
+    el('save').disabled = true;
+    document.querySelector('fieldset').disabled = true;
+    status('Checking your Inbox securely…');
+    try {
+      const keys = await crypto.subtle.generateKey({ name: 'Ed25519' }, false, [
+        'sign',
+        'verify',
+      ]);
+      const publicKey = encode(
+        await crypto.subtle.exportKey('spki', keys.publicKey),
+      );
+      await signingKey(publicKey, keys.privateKey);
+      if (!(await signingKey(publicKey))) throw Error();
+      const response = await fetch('/api/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, publicKey, access, consent: true }),
+        redirect: 'error',
+      });
+      if (response.status !== 201) {
+        return status(
+          {
+            403: 'Open the private setup file again. The session may have expired.',
+            409: 'Already connected. Continue in your assistant.',
+            422: 'Could not open the Inbox. Check the dedicated key and account, then retry in 30 seconds.',
+            429: 'Wait 30 seconds before trying again.',
+          }[response.status] ||
+            'Could not save the connection. Check private storage and host settings.',
+        );
+      }
+      el('setup').hidden = true;
+      el('ready').hidden = false;
+      el('verified').textContent =
+        access === 'write'
+          ? 'Read and write enabled.'
+          : 'Read-only access enabled.';
+      el('endpoint').textContent = location.origin + '/mcp';
+      el('copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(el('endpoint').textContent);
+          el('copy').textContent = 'Copied';
+        } catch {
+          status('Select and copy the server address above.');
+        }
+      };
+      status('');
+      window.scrollTo(0, 0);
+    } catch {
+      status(
+        'Check your connection and use a current browser with site storage enabled. Avoid private browsing.',
+      );
+    } finally {
+      el('save').disabled = false;
+      document.querySelector('fieldset').disabled = false;
+    }
+  };
+} else {
+  for (const form of document.querySelectorAll('form[data-id]')) {
+    const button = form.querySelector('button');
+    button.disabled = false;
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      document.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        const { id, name, key } = form.dataset;
+        const privateKey = await signingKey(key);
+        if (!privateKey)
+          return status(
+            'Use the browser profile where you set up YahMail. If you cleared its data, ask your host owner to restart setup.',
+          );
+        const message = new TextEncoder().encode(
+          [location.origin, name, id].join('\n'),
+        );
+        const signature = encode(
+          await crypto.subtle.sign('Ed25519', privateKey, message),
+        );
+        const response = await fetch('/api/oauth/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, name, signature }),
+          redirect: 'error',
+        });
+        if (!response.ok) throw Error();
+        form.submit();
+      } catch {
+        status('Approval failed. Restart the connection from your assistant.');
+      }
+    };
+  }
+}

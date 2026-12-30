@@ -1,5 +1,7 @@
 # Run YahMail without Vercel
 
+For a fresh deployment, use [browser setup](browser.md) to connect directly to the Inbox and approve requests without a pairing terminal. The instructions below cover the advanced terminal workflow.
+
 Use this for a single owner connecting one mailbox to Claude or ChatGPT. The same paired OAuth endpoints run on Node.js 24 with a local SQLite database. No Vercel, Redis, separate OAuth service or public dashboard is required. For a local preview without a host, [try the sample dashboard](dashboard.md).
 
 ## 1. Choose a host

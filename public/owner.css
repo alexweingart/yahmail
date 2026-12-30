@@ -1,0 +1,145 @@
+:root {
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #28203b;
+  background: #f4f2f9;
+  accent-color: #5c30ba;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: clamp(12px, 4vw, 50px) 12px;
+}
+main {
+  margin: auto;
+  max-width: 580px;
+  background: white;
+  padding: clamp(20px, 5vw, 44px);
+  border: 1px solid #e6e1ef;
+  border-radius: 24px;
+  box-shadow: 0 12px 50px #3217630a;
+}
+header {
+  font-size: 21px;
+  font-weight: 750;
+  margin-bottom: 26px;
+}
+header span {
+  color: white;
+  background: #5929b6;
+  padding: 3px 9px;
+  border-radius: 10px;
+  margin-right: 5px;
+}
+small {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  color: #613bb0;
+  font-weight: 700;
+}
+h1 {
+  font-size: clamp(30px, 6vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 8px 0;
+}
+h2,
+legend {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 22px 0 8px;
+  padding: 0;
+}
+p,
+label {
+  font-size: 14px;
+  color: #534c65;
+  overflow-wrap: anywhere;
+}
+a,
+summary,
+.address {
+  color: #5929b6;
+  font-weight: 600;
+}
+.address {
+  margin: 0 0 22px;
+  font-size: 16px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+label {
+  display: flex;
+  gap: 10px;
+  cursor: pointer;
+  align-items: flex-start;
+}
+fieldset label {
+  border: 1px solid #dcd7e6;
+  margin: 5px 0;
+  padding: 12px;
+  border-radius: 12px;
+}
+label:has(:checked) {
+  border-color: #7348cc;
+  background: #f8f5ff;
+}
+.agree {
+  padding: 8px 0;
+  background: white !important;
+}
+input {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0;
+}
+b {
+  display: block;
+  color: #2c2243;
+  font-size: 15px;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+code,
+input[type='password'],
+button {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 16px;
+  padding: 13px;
+  border: 1px solid #cfc6dd;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+button {
+  margin-top: 14px;
+  border: none;
+  background: #5726b4;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button:hover:enabled {
+  background: #431594;
+}
+[hidden] {
+  display: none !important;
+}
+[role='status'] {
+  font-weight: 600;
+  color: #8c2942;
+}

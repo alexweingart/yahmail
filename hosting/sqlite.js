@@ -70,6 +70,12 @@ export function openStorage(root, now = Date.now) {
       };
     },
     async put(key, data, { ttlDays, allowOverwrite, ifMatch, access }) {
+      // The immutable browser owner's encrypted record lasts for this volume.
+      const owner =
+        /^owner\/[a-f0-9]{64}\.enc$/.test(key) &&
+        allowOverwrite === false &&
+        ifMatch === undefined;
+      if (owner) ttlDays = 1;
       if (
         access !== 'private' ||
         !Number.isInteger(ttlDays) ||
@@ -78,7 +84,7 @@ export function openStorage(root, now = Date.now) {
       )
         throw Error('Invalid storage policy');
       const time = now(),
-        expires = time + ttlDays * 86400000;
+        expires = owner ? Number.MAX_SAFE_INTEGER : time + ttlDays * 86400000;
       const value = Buffer.from(data),
         version = randomUUID();
       // One SQL statement per write, including replay and cooldown checks.

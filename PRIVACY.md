@@ -22,6 +22,8 @@ YahMail has no built-in advertising, sale of mailbox data or audience profiling.
 
 ## Storage and deletion
 
+Browser setup stores the encrypted mail key, public signing key and permission choice in private Blob or SQLite until the operator deletes the record. The server can decrypt it. The private setup file grants initial enrollment for up to 24 hours. Delete it after setup. A non-exportable signing key remains in the browser profile until site data is cleared. Clearing site data prevents new approvals but does not revoke existing access.
+
 The dashboard stores encrypted settings locally or in the configured Redis database. Paired deployments use private storage for authorization records, cooldown information and optional encrypted outgoing uploads. Upload receipts expire after 30 minutes. Uploaded chunks have a one-day storage lifetime. Logs can include client labels, actions, times and outcomes. Hosting, backups and log retention depend on the operator.
 
 You can limit folders and actions, enable filters, revoke assistant grants and revoke mailbox credentials with your provider. To remove stored configuration, logs or backups, contact the operator or delete them from your deployment and storage services. Revocation does not erase existing conversations, delivered mail or copies already held by other services. Use each service's deletion controls for those copies.

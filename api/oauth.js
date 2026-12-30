@@ -1,3 +1,4 @@
+import { ownerEnv } from '../lib/browser-owner.js';
 import { paired } from '../lib/pair.js';
 const cookie = '__Host-yahmail';
 function params(q) {
@@ -24,8 +25,9 @@ export default async function handler(req, res) {
       .end(JSON.stringify(data));
   try {
     const env = process.env;
-    const oauth = paired(env);
     if (req.headers.host !== new URL(env.PUBLIC_ORIGIN).host) throw Error();
+    const config = await ownerEnv(env);
+    const oauth = paired(config);
     const url = new URL(req.url, env.PUBLIC_ORIGIN);
     const path = url.pathname.split('/').at(-1);
     if (req.method === 'GET') {
@@ -65,6 +67,25 @@ export default async function handler(req, res) {
           (extra ? 600 : 0) +
           attrs,
       ]);
+      if (env.BROWSER_SETUP) {
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self' https://chatgpt.com https://claude.ai",
+        );
+        const choice = (requestId, write, title) =>
+          `<form data-key="${config.PAIR_PUBLIC_KEY}" data-name="${name}" data-id="${requestId}" method="post" action="/api/oauth/finish${write ? '?access=actions' : ''}"><button disabled>${title}</button></form>`;
+        return res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+        })
+          .end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Approve YahMail</title><link rel="stylesheet" href="/owner.css"><script defer src="/owner.js"></script></head>
+        <body><main><header><span>✉</span> YahMail</header><small>${label} · UP TO 30 DAYS</small>
+        <h1>Connect ${name === 'chatgpt' ? 'ChatGPT' : 'Claude'}?</h1><p>Only approve a request you just started in your own account. Your assistant can ${[scope.includes('mail.search') ? 'search headers' : '', scope.includes('mail.read') ? 'read messages' : '', ...actions.map((s) => s.slice(5))].filter(Boolean).join(', ')}.</p>
+        <p>Both privacy filters are on. Retrieved mail goes to your assistant. Filters can miss sensitive content.</p>
+        ${actions.length ? '<p>Authorized actions can run immediately. Your assistant controls confirmations.</p>' : ''}
+        ${choice(id, false, actions.length ? 'Allow listed access' : 'Allow read-only access')}
+        ${extra ? `<h2>Also allow changes?</h2><p>ChatGPT requested read-only access. You can also grant mark, move, archive, draft, send, reply and Trash. Actions can run immediately.</p>${choice(extra.id, true, 'Allow read and write')}` : ''}
+        <p id="status" role="status"></p><p>Close this tab to cancel.</p></main></body></html>`);
+      }
       res.setHeader(
         'Content-Security-Policy',
         "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://chatgpt.com https://claude.ai",

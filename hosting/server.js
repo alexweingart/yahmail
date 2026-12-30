@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import setup from '../api/setup.js';
+import { settings } from '../lib/browser-owner.js';
 import { createServer } from 'node:http';
 import { createPublicKey } from 'node:crypto';
 import { chownSync, mkdirSync, lstatSync } from 'node:fs';
@@ -31,7 +34,10 @@ useDisk(storage);
 // exposing any OAuth or mail routes until the owner configures pairing.
 const bootstrap =
   !env.PUBLIC_ORIGIN && !env.PAIR_PUBLIC_KEY && env.MAIL_MODE === 'demo';
-if (!bootstrap) {
+if (env.BROWSER_SETUP) {
+  settings(env);
+  env.PAIR_SECRET = storage.bind(env.PAIR_SECRET);
+} else if (!bootstrap) {
   paired(env);
   for (const key of [
     env.PAIR_PUBLIC_KEY,
@@ -59,6 +65,21 @@ const routes = new Map([
     (action) => ['/api/oauth/' + action, oauth],
   ),
 ]);
+if (env.BROWSER_SETUP) {
+  routes.set('/api/setup', setup);
+  for (const file of ['owner.js', 'owner.css']) {
+    const contents = readFileSync(
+      new URL('../public/' + file, import.meta.url),
+    );
+    routes.set('/' + file, (req, res) =>
+      res
+        .writeHead(200, {
+          'Content-Type': file.endsWith('.js') ? 'text/javascript' : 'text/css',
+        })
+        .end(contents),
+    );
+  }
+}
 const server = createServer(
   { requestTimeout: 30000, headersTimeout: 10000 },
   async (req, res) => {
@@ -89,7 +110,11 @@ const server = createServer(
         const limit = route === mcp ? 5 * 1024 * 1024 : 16384;
         const reject = () => res.writeHead(413, { Connection: 'close' }).end();
         if (Number(req.headers['content-length']) > limit) return reject();
-        if (route === oauth || (route === mcp && req.headers.authorization)) {
+        if (
+          route === setup ||
+          route === oauth ||
+          (route === mcp && req.headers.authorization)
+        ) {
           const chunks = [];
           let size = 0;
           for await (const chunk of req.iterator({ destroyOnReturn: false })) {
@@ -98,7 +123,7 @@ const server = createServer(
             chunks.push(chunk);
           }
           const body = Buffer.concat(chunks).toString('utf8');
-          if (route === oauth) req.body = body;
+          if (route === setup || route === oauth) req.body = body;
           else {
             if (
               !/^application\/json(?:;|$)/i.test(

@@ -1,3 +1,4 @@
+import { ownerEnv } from '../lib/browser-owner.js';
 import { paired } from '../lib/pair.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { access } from '../lib/access.js';
@@ -13,7 +14,7 @@ const limits = {
 const ownerReads = readSession(undefined, undefined, limits.imap);
 
 export default async function handler(req, res) {
-  const env = process.env;
+  let env = process.env;
   res.setHeader('Cache-Control', 'no-store');
   if (
     env.AUTH_MODE === 'paired' &&
@@ -23,6 +24,11 @@ export default async function handler(req, res) {
   if (req.headers.origin && req.headers.origin !== env.PUBLIC_ORIGIN)
     return res.writeHead(403).end();
   if (req.method !== 'POST') return res.writeHead(405, { Allow: 'POST' }).end();
+  try {
+    env = await ownerEnv(env);
+  } catch {
+    return res.writeHead(503).end();
+  }
   let session;
   try {
     session = await access(req.headers.authorization, env);
