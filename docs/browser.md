@@ -31,6 +31,6 @@ Disconnect in the assistant. Revoke the dedicated credential at your mail provid
 ## Direct credential links
 
 - [Yahoo Account Security](https://login.yahoo.com/account/security) → **External connections** → **Create app password**. If Yahoo redirects to AT&T, use a private window for this link and sign in with your Yahoo address. Keep setup open in your regular browser. [Yahoo availability and help](https://help.yahoo.com/kb/account/sln15241.html).
-- [AT&T Settings](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) → **Email account** → **Add a secure mail key**. Check the selected address before creating anything.
+- [AT&T Settings](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) → **Email account** → **Add a secure mail key**. If sign-in takes you to the overview without **Email account**, reopen the settings link while signed in. Check the selected address before creating anything.
 
 Enter credentials only on your own verified deployment. Keep them out of chat.

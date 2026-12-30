@@ -182,11 +182,15 @@ export function install(view, info) {
       </fieldset>
       <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
       <details open><summary>Help me get a key</summary>
-      <p>Open <a href="${url}" target="_blank" rel="noopener noreferrer">${att?'AT&amp;T Settings':'Yahoo Account Security'} ↗</a>.
-      ${att?'Under <strong>Email account</strong>, check your address and select <strong>Add a secure mail key</strong>. Name it YahMail and select Create.':'Check your Yahoo address and select <strong>External connections → Create app password</strong>. Name it YahMail. If AT&amp;T opens, use a private window for the Yahoo link and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p></details>
+      <p><a id="provider-settings" href="${url}" target="_blank" rel="noopener noreferrer">${att?'Open AT&amp;T Settings':'Open Yahoo Account Security'} ↗</a></p>
+      ${att?'<p>If you sign in and don’t see <strong>Email account</strong>, return here and open the link again.</p><p>Under <strong>Email account</strong>, check your address and select <strong>Add a secure mail key</strong>. Name it YahMail and select Create.':'<p>Check your Yahoo address and select <strong>External connections → Create app password</strong>. Name it YahMail. If AT&amp;T opens, use a private window for the Yahoo link and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p></details>
       <button class="primary" type="submit">Approve and connect Inbox</button></form>`);
     view.querySelector('#email').textContent = email;
     view.querySelector('#edit').onclick = address;
+    if (att) {
+      const settings=view.querySelector('#provider-settings');
+      settings.addEventListener('click',()=>{ settings.textContent='Reopen AT&T Settings ↗'; });
+    }
     submit(async f => {
       view.querySelector('#edit').disabled = true;
       try {
