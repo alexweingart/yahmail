@@ -87,11 +87,11 @@ export default async function handler(req, res) {
         ${env.browserApproval ? `<div class="filters">Verification code filter <b>${env.HIDE_CODES==='block'?'on':'off'}</b> · Financial mail filter <b>${env.HIDE_FINANCIAL==='block'?'on':'off'}</b></div>` : ''}
         <p>${actions.length ? '' : '<strong>Read-only.</strong> '}Retrieved mail goes to ${clientTitles.get(name)}. Only approve a request you started in your own account.</p>
         ${actions.length && !env.browserApproval ? '<p>Actions can run immediately.</p>' : ''}
-        ${env.passkey ? '<script type="module" src="/approve.js"></script>' : ''}
+        ${env.passkey ? '<script type="module" src="/approve.js?v=2"></script>' : ''}
         ${env.browserApproval ? ownerForm(env,id, '/api/oauth/finish',actions.length>0) :
           approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
-          <p>Also allow these actions to run immediately.</p>
+          <p>Also allow these actions.</p>
           ${permissionRows(extra.actions.join(' '))}
           ${env.browserApproval ? ownerForm(env,extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
         </details>` : ''}
@@ -179,11 +179,13 @@ export default async function handler(req, res) {
 }
 
 function ownerForm(env,id, action, changes) {
+  const consent = changes ? ' name="allowChanges" value="yes"' : '';
+  const label = changes ? 'Allow read and write' : 'Allow read-only access';
   return `<form method="post" action="${action}">
   <input type="hidden" name="request" value="${id}">
   ${env.passkey ? '<input type="hidden" name="owner" required><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
   <p>Check the domain against your Vercel project. Never enter your email password here.</p>`}
-  ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I allow these actions to run without another prompt.</label></p>':''}
-  ${env.vercelLogin ? '<button value="vercel">Approve with Vercel</button> ' : ''}
-  ${!env.vercelLogin || env.hasPasskey ? `<button value="passkey">${env.vercelLogin?'Use backup passkey':changes?'Allow listed actions':'Allow read-only access'}</button>` : ''}</form>`;
+  ${changes ? '<p><strong>YahMail can run the listed actions without asking again.</strong></p>' : ''}
+  ${env.vercelLogin ? `<button type="submit" data-login="vercel"${consent}>${label} with Vercel</button> ` : ''}
+  ${!env.vercelLogin || env.hasPasskey ? `<button type="submit" data-login="passkey"${consent}>${label}${env.vercelLogin?' with backup passkey':''}</button>` : ''}</form>`;
 }

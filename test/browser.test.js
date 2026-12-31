@@ -115,6 +115,9 @@ test('new one-click setup requires explicit action consent and preserves per-cli
  const page=await call(oauth,'/api/oauth/authorize?'+query);
  assert.equal(page.code,200);
  assert(!page.body.includes('pairing terminal'));
+ assert.doesNotMatch(page.body, /type="checkbox"/);
+ assert.match(page.body, /<button [^>]*name="allowChanges" value="yes">Allow read and write/);
+ if(limited)assert.doesNotMatch(page.body.split('<details>')[0], /allowChanges/);
  const ids=[...page.body.matchAll(/name="request" value="([^"]+)"/g)].map(x=>x[1]);
  assert.equal(ids.length,limited?2:1);
  const cookie=page.headers['Set-Cookie'].map(c=>c.split(';')[0]).join('; ');

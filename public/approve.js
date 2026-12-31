@@ -4,13 +4,13 @@ import { startAuthentication } from './webauthn.js';
 for (const form of document.querySelectorAll('form')) {
   form.onsubmit = async event => {
     event.preventDefault();
-    const button = event.submitter || form.querySelector('button');
-    if (button.disabled) return;
+    const button = event.submitter;
+    if (!button || button.disabled) return;
     button.disabled = true;
     const request = form.elements.request.value;
     let popup;
     try {
-      if (button.value==='vercel') popup=beginLogin();
+      if (button.dataset.login==='vercel') popup=beginLogin();
       const result = await fetch('/api/setup',{method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'begin',request})});
       if (!result.ok) throw Error();
@@ -18,7 +18,10 @@ for (const form of document.querySelectorAll('form')) {
       const proof = popup ? await popup.login(challenge) : {response:await startAuthentication({optionsJSON})};
       if (!form.reportValidity()) throw Error();
       form.elements.owner.value = JSON.stringify({token,...proof});
-      form.submit();
+      // Native submission includes the selected button's consent value.
+      button.disabled = false;
+      form.onsubmit = null;
+      form.requestSubmit(button);
     } catch {
       popup?.close();
       button.disabled = false;
