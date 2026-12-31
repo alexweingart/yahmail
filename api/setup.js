@@ -1,5 +1,5 @@
 import {
-  ownerCookie,
+  ownerCookie, displayCookie, displayProof, canDisplay,
   allowed,
   available,
   enroll,
@@ -57,6 +57,13 @@ export default async function setup(req, res) {
       ?.split(/; */)
       .find((s) => s.startsWith(ownerCookie + '='))
       ?.slice(ownerCookie.length + 1);
+    if (req.method==='POST' && mime==='application/json' && req.headers.origin===env.PUBLIC_ORIGIN) {
+      const input=typeof req.body==='string'||Buffer.isBuffer(req.body)?JSON.parse(String(req.body)):req.body;
+      if (input?.action==='displayEmail') {
+        const value=canDisplay(env,req.headers.cookie)?{email:env.MAIL_USER}:{};
+        return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(value));
+      }
+    }
     if (!allowed(env, token)) return blocked();
     if (req.method === 'GET') {
       if (!(await available(env))) return blocked();
@@ -93,7 +100,13 @@ export default async function setup(req, res) {
     try { values.passkey = await register(env,token,registration); }
     catch { return end(400,'Passkey verification failed.'); }
     const status = await enroll(env, token, values, verifyInbox);
-    if (status === 201) cookie('', 0);
+    if (status === 201) {
+      const expires=Date.now()+1800000;
+      res.setHeader('Set-Cookie',[
+        ownerCookie+'=; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=0',
+        displayCookie+'='+expires+'.'+displayProof(env,expires)+'; Secure; HttpOnly; Path=/; SameSite=Strict; Max-Age=1800',
+      ]);
+    }
     return end(status);
   } catch {
     return end(

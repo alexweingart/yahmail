@@ -160,7 +160,8 @@ if (el('setup')) {
         if (!response.ok) throw Error();
         form.submit();
       } catch {
-        status('Approval failed. Restart the connection from your assistant.');
+        document.querySelectorAll('button,fieldset').forEach(control => control.disabled = false);
+        status('Approval incomplete. You can change your choices or try again.');
       }
     };
   }

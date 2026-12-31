@@ -7,7 +7,7 @@ Use this guide for a fresh, single-owner deployment. A setup assistant with loca
 After connecting the inbox, choose access separately on each assistant’s approval screen. Your host can require read-only access or enforce either filter. Review [provider restrictions](hosting.md#yahoo-developer-access), [privacy](../PRIVACY.md) and [permissions](consent.md) before retrieving mail. AT&T’s key guide explains authentication. It does not establish permission to send mail data to an AI provider. Continue only if permitted.
 
 - **Read and write** is the suggested choice when you want to organize and send mail. It allows search, read, mark, move, archive, draft, send, reply and Trash. Actions can execute immediately. Check confirmation settings in your assistant.
-- **Read only** allows search and reading. The underlying mail key still has wider access. Both options use the Inbox. Privacy filters start unchecked. This allows verification codes and financial messages to reach the assistant. Select either filter to block matching messages. Filters can miss sensitive content and do not control outgoing mail.
+- **Read only** allows search and reading. The underlying mail key still has wider access. Privacy filters start unchecked. This allows verification codes and financial messages to reach the assistant. Select either filter to block matching messages. Filters can miss sensitive content and do not control outgoing mail.
 
 ## Prepare the host
 
@@ -42,6 +42,12 @@ PAIR_ACTIONS=native
 If your client supports interactive MCP apps, add your own `https://YOUR-HOST/api/onboarding` as a separate setup connector without authentication. Ask to open YahMail setup. This endpoint has one public tool, `yahmail_setup`. It cannot access the Inbox, save settings or collect keys. You can skip this connector and use the private form directly.
 
 Open the private file in your regular browser first. The card links to the private inbox form. If your client opens a different browser profile, return to the original browser. Existing enrollments retain their saved limits.
+
+New browser approvals include every selectable mail folder by default, including Sent, Drafts, Spam and Trash. Select **Limit to Inbox** under **Privacy filters** to restrict searches, reads and actions on existing messages to the Inbox. Sending, saving drafts and moving messages to another folder still depend on the approved write permissions. Existing connections keep their original scope. Hosts can enforce the Inbox limit with `HIDE_NON_INBOX=block`.
+
+Search pages cover up to six folders at a time. Follow `nextCursor` until it is empty, or supply an exact folder name. Message IDs identify the folder as well as the message. Use them unchanged. Existing limits on writes to recent messages still apply.
+
+Access tokens last up to 30 minutes. Clients can refresh them during the 30-day authorization period. After that, reconnect and approve again. Older messages remain searchable.
 
 ## Finish in your browser
 

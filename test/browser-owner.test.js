@@ -182,7 +182,7 @@ test('per-connection passkey setup preserves the host access ceiling and mandato
   const dir = mkdtempSync(join(tmpdir(),'ym-choices-'));
   const db = openStorage(dir);
   try {
-    const config = {...env,PAIR_ACTIONS:'',HIDE_FINANCIAL:'off'};
+    const config = {...env,PAIR_ACTIONS:'',HIDE_FINANCIAL:'off',HIDE_NON_INBOX:'block'};
     const passkey = {id:'fake',publicKey:'fixture',counter:0};
     const values = {password:data.password,access:'per-connection',consent:true,passkey};
     assert.equal(await enroll(config,token,values,async()=>{},db.get,db.put),201);
@@ -192,4 +192,18 @@ test('per-connection passkey setup preserves the host access ceiling and mandato
     assert(!scope.includes('mail.send'));
     assert.deepEqual(Object.keys(choices(live,'test',scope)),['read10','read11']);
   } finally {db.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('guided email display is short lived and cannot be used as a setup credential', async () => {
+  const {displayCookie,displayProof,canDisplay}=await import('../lib/browser-owner.js');
+  const now=Date.now();
+  const expires=now+1800000;
+  const proof=displayProof(env,expires);
+  const cookie=displayCookie+'='+expires+'.'+proof;
+  assert.equal(canDisplay(env,cookie,now),true);
+  assert.equal(canDisplay(env,cookie,expires),false);
+  assert.equal(canDisplay(env,cookie+'x',now),false);
+  assert.equal(canDisplay({...env,MAIL_USER:'other@att.net'},cookie,now),false);
+  assert.equal(canDisplay(env,undefined,now),false);
+  assert.equal(allowed(env,proof),false);
 });

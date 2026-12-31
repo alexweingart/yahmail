@@ -1,6 +1,10 @@
 # YahMail privacy policy
 
-Updated December 20, 2026
+New browser approvals include all selectable folders by default. Folder names and returned messages can reach the assistant, including content from Sent, Drafts, Spam and Trash. Choose **Limit to Inbox** to restrict the source folder. Previously approved connections keep their original scope.
+
+Updated December 30, 2026
+
+After guided setup, a secure, HTTP-only cookie lets the approval page show the mailbox address in that browser for 30 minutes. The cookie contains no email address and grants no mail access.
 
 YahMail is open-source software you deploy yourself. This policy describes the software as published by Alex Weingart. Each operator chooses where to run it, which accounts to connect and which services may receive data. If someone else runs your server, ask them about their settings, retention and privacy practices before connecting.
 

@@ -10,7 +10,7 @@ A self-hosted MCP server for searching, organizing and sending mail with per-act
 
 ## Get started
 
-In browser setup, connect your inbox once with a dedicated mail key. Choose permissions and privacy filters separately when approving each assistant. Disconnect and reconnect an assistant to change its access.
+In browser setup, connect your inbox once with a dedicated mail key. Choose permissions and privacy filters separately when approving each assistant. New browser approvals include all selectable folders unless you choose **Limit to Inbox** or the host enforces that limit. Disconnect and reconnect an assistant to change its access.
 
 - **[Connect other MCP clients](docs/clients.md)** with Streamable HTTP, OAuth dynamic registration and PKCE. Local clients use a loopback callback. Additional hosted callbacks require explicit configuration.
 
@@ -76,7 +76,7 @@ The optional `npm run check-att` contacts AT&T without signing in. On December 1
 
 | Tool | What it returns |
 | --- | --- |
-| `mail_search` | Search the configured folder by subject (`query`), sender (`from`), read state (`unread`) and delivery day (`since` inclusive, `before` exclusive, YYYY-MM-DD). Returns up to 100 headers per page, 10 by default. Pass `nextCursor` as `cursor` with the same filters until it is null, even after an empty filtered page. No body search. |
+| `mail_search` | Search authorized folders by subject (`query`), sender (`from`), read state (`unread`) and delivery day (`since` inclusive, `before` exclusive, YYYY-MM-DD). Returns up to 100 headers per page, 10 by default. Pass `nextCursor` as `cursor` with the same filters until it is null, even after an empty filtered page. No body search. |
 | `mail_read` | Pass the exact search ID for a readable body, recipients, thread headers, links and a file list. Use `offset` to continue, `attachment` for a file, and `pdfPage` for a scan. External images are off by default. [Formats, examples and limits](docs/content.md). |
 
 Search and read report `unread` as true, false or null if the provider omitted flags. Reads preserve the flag. Older messages can be read by ID. On AT&T and Yahoo, read sessions use [UID-only pagination](https://senders.yahooinc.com/static/Yahoo_Aol%20IMAP%20Pagination%20and%20Mail%20Sync-7564bd8d996168f4b38eee1440784515.pdf) when supported for folders larger than 10,000 messages. The server can expose only the latest 10,000 in the standard view. Follow the cursor through empty ranges when IDs are sparse. The latest-500 restriction remains for actions that change or reply to an existing message. Narrow broad searches by date if the provider times out.
