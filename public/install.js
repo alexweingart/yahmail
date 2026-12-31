@@ -201,23 +201,14 @@ export function install(view, info) {
     const att = provider === 'att';
     const label = att ? 'AT&amp;T secure mail key' : 'Yahoo app password';
     const url = att ? 'https://www.att.com/acctmgmt/myprofile/overview?flow=settings' : 'https://login.yahoo.com/account/security';
-    shell(2,'Verify your inbox',`
+    shell(2,'Connect your inbox',`
       <p><strong id="email"></strong> <button id="edit" class="link">Edit</button></p>
       <form>
-      <fieldset><legend>Inbox access</legend>
-      <label><input type="radio" name="access" value="write" checked> Read and write</label>
-      <p class="sub">Search, read, mark, move, archive, draft, send, reply and move to Trash. Approved actions can run immediately.</p>
-      <label><input type="radio" name="access" value="read"> Read only</label>
-      <p class="sub">Search and read messages.</p></fieldset>
-      <fieldset><legend>Privacy filters</legend>
-      <label><input type="checkbox" name="codes"> Hide verification codes</label>
-      <label><input type="checkbox" name="financial"> Hide financial messages</label>
-      </fieldset>
       <label>${label}<input type="password" required name="key" autocomplete="off" maxlength="128" placeholder="Type or paste the dedicated key"></label>
       <details open><summary>Help me get a key</summary>
       <p><a id="provider-settings" href="${url}" target="_blank" rel="noopener noreferrer">${att?'Open AT&amp;T Settings':'Open Yahoo Account Security'} ↗</a></p>
       ${att?'<p>If you sign in and don’t see <strong>Email account</strong>, return here and open the link again.</p><p>Under <strong>Email account</strong>, check your address and select <strong>Add a secure mail key</strong>. Name it YahMail and select Create.':'<p>Check your Yahoo address and select <strong>External connections → Create app password</strong>. Name it YahMail. If AT&amp;T opens, use a private window for the Yahoo link and sign in with your Yahoo address. If the option is missing, stop here.'} Copy the key and return here.</p></details>
-      <button class="primary" type="submit">Approve and connect Inbox</button></form>`);
+      <button class="primary" type="submit">Connect inbox</button></form>`);
     view.querySelector('#email').textContent = email;
     view.querySelector('#edit').onclick = address;
     if (att) {
@@ -227,7 +218,7 @@ export function install(view, info) {
     submit(async f => {
       view.querySelector('#edit').disabled = true;
       try {
-        const state = await send({action:'connect',email,key:f.key,yahoo:!att,preferences:{access:f.access,codes:!!f.codes,financial:!!f.financial,consent:true}});
+        const state = await send({action:'connect',email,key:f.key,yahoo:!att,permissions:'per-connection'});
         ready(state.email,state.access);
       } finally { const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
     });
@@ -237,7 +228,8 @@ export function install(view, info) {
     owner = '';
     if (!signedIn) clearTimeout(timer);
     shell(3,'Connect an assistant',`
-      <p><strong id="email"></strong> · ${access==='write'?'Read and write':'Read only'}</p>
+      <p><strong id="email"></strong></p>
+      <p class="sub">${access==='per-connection'?'Choose access and privacy filters when you approve each assistant.':access==='write'?'Read and write':'Read only'}</p>
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
       <div class="client-actions">
         <button class="primary" data-open="chatgpt" aria-controls="chatgpt-steps">Copy URL &amp; open ChatGPT ↗</button>

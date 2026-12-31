@@ -2,13 +2,15 @@
 
 # YahMail MCP by [Alex Weingart](https://github.com/alexweingart)
 
-A self-hosted MCP server for searching, organizing and sending mail with per-action permissions. Designed for Yahoo Mail and AT&T Mail, with a setup wizard, per-mailbox filters and expiring assistant permissions.
+A self-hosted MCP server for searching, organizing and sending mail with per-action permissions. Designed for Yahoo Mail and AT&T Mail, with a setup wizard, privacy filters and expiring assistant permissions.
 
 **Experimental, self-hosted software.** A private AT&T deployment has been used for read-only mailbox audits and small synthetic PDF uploads through ChatGPT and Claude. The test suite uses simulated providers for writes. Standalone Yahoo accounts, external identity providers and every host or mobile client combination have not been verified live. YahMail is independent of Yahoo and AT&T.
 
 **Before connecting mail**, review the [privacy policy](PRIVACY.md), [provider restrictions](docs/hosting.md#yahoo-developer-access), [data flow](SECURITY.md) and [action permissions](docs/consent.md). A grant can allow immediate sending or removal of messages. Start with the synthetic demo, then a dedicated folder and read-only access. No developer approval or independent security audit is claimed.
 
 ## Get started
+
+In browser setup, connect your inbox once with a dedicated mail key. Choose permissions and privacy filters separately when approving each assistant. Disconnect and reconnect an assistant to change its access.
 
 - **[Connect other MCP clients](docs/clients.md)** with Streamable HTTP, OAuth dynamic registration and PKCE. Local clients use a loopback callback. Additional hosted callbacks require explicit configuration.
 

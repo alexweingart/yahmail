@@ -14,9 +14,7 @@ Connect one inbox to ChatGPT, Claude or [another compatible MCP client](clients.
 
 Check that the domain matches your own Vercel production project. For automatic setup, keep the generated project name and open the production site in the same browser profile within 24 hours. The browser briefly visits the guide to verify your installation and returns to **Which inbox do you use?** If prompted, choose **Sign in with Vercel**, confirm the domain and use the original account. Keep access to that account for later visits and approvals. For passkey-only setup, choose **Verify browser** and create your passkey. Then enter your email. Follow the link for a dedicated AT&T secure mail key or Yahoo app password. Never put any of these values in a chat, repository, URL or support ticket.
 
-Choose **Read and write** (preselected) for search, read, mark, move, archive, draft, send, reply and Trash, or **Read only** for search and reading. Both privacy filters start unchecked. Select them to hide verification codes and financial messages. Confirm your choices before saving. Write grants require an additional action approval on your own domain. Existing read-only installations remain read-only with the original filters. To change saved choices, follow the reset instructions below.
-
-**Approve and connect Inbox** opens INBOX read-only with TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
+**Connect inbox** checks the dedicated credential automatically by opening the Inbox read-only over TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
 
 ### Refreshing and signing out
 
@@ -29,6 +27,8 @@ Choose your assistant on the final screen. ChatGPT opens with the server URL cop
 - [ChatGPT Plugins](https://chatgpt.com/plugins) → Add → Add custom MCP server. Name it YahMail, paste the URL, choose OAuth and select **Create as a plugin**. Open **YahMail → Connect → Continue to YahMail**.
 - [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR), then select **Add**. If sign-in doesn’t open, select **YahMail → Connect**.
 - Other clients can use the copyable setup prompt or the [manual instructions](clients.md).
+
+Choose access on your private site for each connection. **Read and write** is preselected when requested and available. It permits the listed actions, which can include sending and moving messages to Trash. **Read only** limits the connection to the requested search and reading tools. Select either privacy filter to hide verification codes or financial messages. Both start unchecked. Disconnect and reconnect an assistant to change its permissions. Older installations retain their saved limits.
 
 Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
 

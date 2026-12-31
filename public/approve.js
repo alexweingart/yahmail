@@ -1,12 +1,15 @@
+import {bindChoices} from './choices.js';
 import {beginLogin} from './vercel-login.js';
 import { startAuthentication } from './webauthn.js';
 
 for (const form of document.querySelectorAll('form')) {
+  bindChoices(form);
   form.onsubmit = async event => {
     event.preventDefault();
     const button = event.submitter;
     if (!button || button.disabled) return;
-    button.disabled = true;
+    const controls = form.querySelectorAll('fieldset,button');
+    for (const control of controls) control.disabled = true;
     const request = form.elements.request.value;
     let popup;
     try {
@@ -24,7 +27,7 @@ for (const form of document.querySelectorAll('form')) {
       form.requestSubmit(button);
     } catch {
       popup?.close();
-      button.disabled = false;
+      for (const control of controls) control.disabled = false;
       form.querySelector('[role=alert]').textContent = 'Approval incomplete. Try again or restart Connect in your assistant.';
     }
   };

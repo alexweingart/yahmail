@@ -157,3 +157,48 @@ test('consent describes only the requested permissions', async () => {
     assert.ok(write.includes(text));
   assert.doesNotMatch(write, /Search message headers|Mark as read/);
 });
+
+test('two assistants keep independent choices through refresh and cannot swap approvals', async () => {
+ const config = {...env,YAHMAIL_OWNER_KEY:randomBytes(32).toString('hex')};
+ await saveBox(config,mailbox({email:'sample@att.net',key:'test-only-key',permissions:'per-connection'}));
+ const live = await runtime({headers},config);
+ const {choices} = await import('../lib/connection.js');
+ const {modeFor} = await import('../lib/execute.js');
+ const api = paired({...live,browserApproval:(proof,id)=>proof === id});
+ const code_verifier = randomBytes(32).toString('base64url');
+ function start(redirect_uri,scope) {
+   const {client_id} = api.register({redirect_uris:[redirect_uri]});
+   const pending = api.start({client_id,redirect_uri,scope,state:'fixture',response_type:'code',
+     code_challenge_method:'S256',code_challenge:createHash('sha256').update(code_verifier).digest('base64url')});
+   return {client_id,redirect_uri,...pending,options:choices(live,pending.id,pending.scope)};
+ }
+ const chat = start('https://chatgpt.com/connector_platform_oauth_redirect');
+ const claude = start('https://claude.ai/api/mcp/auth_callback');
+ const restricted = start(chat.redirect_uri,'mail.search offline_access');
+ assert(!restricted.options.write00);
+ assert.equal(restricted.options.read00.scope,'mail.search offline_access');
+ assert.equal(Object.keys(chat.options).length,8);
+ const request = chat.options.read10.request;
+ for (const proof of [
+   {request,owner:chat.options.read00.request},
+   {request,owner:claude.options.read10.request},
+   {request:chat.options.write10.request,owner:request,allowChanges:'yes'},
+   {request:chat.options.write10.request,owner:chat.options.write10.request},
+   {request:chat.id,owner:chat.id,allowChanges:'yes'},
+ ]) await assert.rejects(api.finish(chat.ticket,proof));
+ async function connect({ticket,options,client_id,redirect_uri},key) {
+   const {request} = options[key];
+   const proof = {owner:request,request,allowChanges:'yes'};
+   const code = new URL(await api.finish(ticket,proof)).searchParams.get('code');
+   await assert.rejects(api.finish(ticket,proof));
+   const t = await api.token({client_id,redirect_uri,code_verifier,code,grant_type:'authorization_code'});
+   const refresh = await api.token({client_id,refresh_token:t.refresh_token,grant_type:'refresh_token'});
+   assert.equal(refresh.scope,t.scope);
+   return api.access('Bearer '+refresh.access_token);
+ }
+ const [a,b] = await Promise.all([connect(chat,'read10'),connect(claude,'write01')]);
+ assert.equal(modeFor(a.client,'send'),'off');
+ assert.equal(modeFor(b.client,'send'),'allow');
+ assert.deepEqual([a.env.HIDE_CODES,a.env.HIDE_FINANCIAL],['block','off']);
+ assert.deepEqual([b.env.HIDE_CODES,b.env.HIDE_FINANCIAL],['off','block']);
+});

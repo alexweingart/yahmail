@@ -41,14 +41,14 @@ export default async function setup(req,res) {
       } else if (record && ['begin','connect'].includes(input.action)) {
         remaining=await sessionTime(record,req,res);
         if (!remaining && input.action === 'begin') return reply(200,await authentication(env,record,'setup'));
-        if (!remaining || (input.action === 'connect' && !input.preferences)) return denied();
+        if (!remaining || (input.action === 'connect' && !input.preferences && input.permissions !== 'per-connection')) return denied();
       } else return denied();
       state={remaining,vercel:!!record.vercel};
       env = {...env,installRoot:record.root};
     } else if (!matchesOwner(env,input?.owner))
       return reply(401,{error:'Check the owner key you saved in Vercel.'});
     const current = await readBox(env);
-    if (current) return reply(200,{...state,ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
+    if (current) return reply(200,{...state,ready:true,email:current.user,access:current.permissions ?? current.preferences?.access ?? 'read'});
     if (env.YAHMAIL_INSTALL_PUBLIC && input.action !== 'connect') return reply(200,{...state,ready:false});
     if (input.action === 'check') return reply(200,{ready:false});
     if (input.action !== 'connect') return reply(400,{error:'Invalid step.'});
@@ -63,7 +63,7 @@ export default async function setup(req,res) {
       return reply(422,{error:'Could not open INBOX. Check the email and dedicated mail credential. If the provider is busy, wait before trying again.'});
     }
     await saveBox(env,box);
-    return reply(200,{ready:true,email:box.user,access:box.preferences?.access ?? 'read'});
+    return reply(200,{ready:true,email:box.user,access:box.permissions ?? box.preferences?.access ?? 'read'});
   } catch {
     return reply(503,{error:'Check that your private Blob store is connected to Production, then redeploy. Reopen setup to check the saved state.'});
   }

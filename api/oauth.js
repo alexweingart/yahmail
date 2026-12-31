@@ -1,3 +1,4 @@
+import { approvalPage } from '../lib/approval-page.js';
 import { clientTitles, clientNotice } from '../lib/clients.js';
 import { runtime } from '../lib/browser.js';
 import { writeScopes } from '../lib/paired-actions.js';
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
       // A previously registered client may still ask for its original scopes.
       // The optional owner choice needs an independent signature and POST.
       const extra =
-        name === 'chatgpt' &&
+        !env.connectionChoices && name === 'chatgpt' &&
         !actions.length &&
         scope.split(' ').includes('mail.search') &&
         scope.split(' ').includes('mail.read') &&
@@ -78,6 +79,7 @@ export default async function handler(req, res) {
           (extra ? 600 : 0) +
           attrs,
       ]);
+      if (env.connectionChoices) return approvalPage(res, env, {name,scope,label,id}, request.redirect_uri);
       const heading = `Connect ${clientTitles.get(name)} to YahMail`;
       return sendPairingPage(res, heading, `${notice}
         <div class="context">${label} · Up to 30 days</div>
@@ -183,7 +185,7 @@ function ownerForm(env,id, action, changes) {
   const label = changes ? 'Allow read and write' : 'Allow read-only access';
   return `<form method="post" action="${action}">
   <input type="hidden" name="request" value="${id}">
-  ${env.passkey ? '<input type="hidden" name="owner" required><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
+  ${env.passkey ? '<input type="hidden" name="owner" required><p role="alert"></p>' : `<label>YahMail owner key<input name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
   <p>Check the domain against your Vercel project. Never enter your email password here.</p>`}
   ${changes ? '<p><strong>YahMail can run the listed actions without asking again.</strong></p>' : ''}
   ${env.vercelLogin ? `<button type="submit" data-login="vercel"${consent}>${label} with Vercel</button> ` : ''}
