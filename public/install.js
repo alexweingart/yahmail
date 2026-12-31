@@ -4,16 +4,36 @@ import { detectProvider } from './provider.js';
 
 export function install(view, info) {
   let viaVercel=false;
-  let session = '', owner = '', email = '', timer;
+  let signedIn = false, owner = '', email = '', timer;
   let steps = [1, 2, 3];
+  const channel = info.passkey && window.BroadcastChannel ? new BroadcastChannel('yahmail.setup') : null;
+  if (channel) channel.onmessage = e => {
+    if (signedIn && e.data === 'logout') location.reload();
+  };
+  window.addEventListener('pageshow', e => {
+    if (signedIn && e.persisted) location.reload();
+  });
   const shell = (stage, title, content) => {
     const step = steps.indexOf(stage) + 1;
     view.innerHTML = `<section class="card setup">
-      <div class="setup-track" aria-label="Step ${step} of ${steps.length}">${steps.map(n => `<span class="${n <= stage ? 'on':''}"></span>`).join('')}</div>
-      <small>PRIVATE SETUP &nbsp; / &nbsp; ${step} OF ${steps.length}</small>
+      ${step ? `<div class="setup-track" aria-label="Step ${step} of ${steps.length}">${steps.map(n => `<span class="${n <= stage ? 'on':''}"></span>`).join('')}</div>
+      <small>PRIVATE SETUP &nbsp; / &nbsp; ${step} OF ${steps.length}</small>` : ''}
       <h1>${title}</h1>${content}
       <p class="error" role="alert"></p>
+      ${signedIn ? '<div class="signout"><span>Signed in on this browser</span><button type="button" class="link" id="signout">Sign out</button></div>' : ''}
     </section>`;
+    if (signedIn) view.querySelector('#signout').onclick = async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await send({action:'logout'});
+        channel?.postMessage('logout');
+        location.reload();
+      } catch {
+        button.disabled = false;
+        error('Could not sign out. Check your connection and try again.');
+      }
+    };
     view.querySelector('input')?.focus();
   };
   const error = message => { view.querySelector('.error').textContent = message; };
@@ -27,7 +47,7 @@ export function install(view, info) {
   const send = async (data) => {
     const response = await fetch('/api/setup', {method:'POST', redirect:'error',
       headers:{'Content-Type':'application/json'}, cache:'no-store',
-      body:JSON.stringify({...data,owner,session})});
+      body:JSON.stringify({...data,owner})});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Check your Vercel project settings.');
     return result;
@@ -58,11 +78,20 @@ export function install(view, info) {
     catch (e) { return error(e.message); }
     const {optionsJSON,token,install} = begin;
     const proceed = state => {
-      if (state.ready) return ready(state.email,state.access);
-      session = state.session;
-      timer = setTimeout(() => location.reload(),600000);
+      viaVercel = state.vercel;
+      signedIn = true;
+      timer = setTimeout(() => location.reload(),state.remaining);
+      if (state.ready) {
+        steps = [];
+        return ready(state.email,state.access);
+      }
       address();
     };
+    if (begin.remaining) {
+      steps = [2, 3];
+      return proceed(begin);
+    }
+    if (!install) steps = [2, 3];
     if (begin.vercel) {
       viaVercel=true;
       if (install && /^yahmail-[a-f0-9]{8}\.vercel\.app$/.test(location.hostname)) {
@@ -96,7 +125,7 @@ export function install(view, info) {
         <p>${install?'Check this production domain in Vercel. Use the same browser and account that started setup.':'Sign in with the Vercel account linked to this installation.'}</p>
         <form><button class="primary" type="submit">Sign in with Vercel</button></form>
         ${!install && optionsJSON?'<button id="fallback">Use backup passkey</button>':''}
-        <p class="sub">Allow the sign-in pop-up. YahMail checks your Vercel account ID. Your mailbox stays on this server.</p>`);
+        <p class="sub">Allow the sign-in pop-up. You’ll stay signed in on this browser for 24 hours.</p>`);
       submit(async()=>{
         const challenge=begin.challenge ?? optionsJSON.challenge;
         const proof=await beginLogin().login(challenge,install);
@@ -204,10 +233,9 @@ export function install(view, info) {
     });
   }
   function ready(user,access) {
-    session = '';
     const method = viaVercel ? 'Vercel account' : info.passkey ? 'passkey' : 'owner key';
     owner = '';
-    clearTimeout(timer);
+    if (!signedIn) clearTimeout(timer);
     shell(3,'Connect an assistant',`
       <p><strong id="email"></strong> · ${access==='write'?'Read and write':'Read only'}</p>
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>

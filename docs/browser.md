@@ -18,6 +18,10 @@ Choose **Read and write** (preselected) for search, read, mark, move, archive, d
 
 **Approve and connect Inbox** opens INBOX read-only with TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
 
+### Refreshing and signing out
+
+On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. A saved mailbox reopens on the assistant connection screen. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires separate approval.
+
 ## 3. Add your assistant
 
 Choose your assistant on the final screen. ChatGPT opens with the server URL copied to your clipboard. **Add to Claude** opens a [prefilled connector form](https://claude.com/docs/connectors/building/directory-vs-custom#share-an-install-link). Check the server address and continue. If either shortcut fails, copy your URL and follow the manual steps below.

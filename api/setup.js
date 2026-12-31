@@ -1,5 +1,6 @@
 import { browserOrigin, matchesOwner, readBox, saveBox, mailbox } from '../lib/browser.js';
-import { resumeEnrollment, readOwner, registration, enroll, authentication, authenticate, valid, issue } from '../lib/passkey.js';
+import { resumeEnrollment, readOwner, registration, enroll, authentication, authenticate } from '../lib/passkey.js';
+import { startSession, sessionTime } from '../lib/setup-session.js';
 import { verifyInbox } from '../lib/mail.js';
 
 export default async function setup(req,res) {
@@ -15,37 +16,40 @@ export default async function setup(req,res) {
         Number(req.headers['content-length']) > 32768)
       return reply(403,{error:'Open your production deployment and try again.'});
     const input = req.body;
+    let state = {};
     if (env.YAHMAIL_INSTALL_PUBLIC) {
       if (!input || JSON.stringify(input).length > 32768) return reply(400,{error:'Invalid request.'});
       let record = await readOwner(env);
       const denied = () => reply(403,{error:'Verification failed or expired. Reload and use the original Vercel account or a saved passkey. For first setup, use the browser that started the deployment.'});
-      if (input.action === 'begin') {
-        if (!record) return reply(200,await registration(env));
-        const purpose = input.request ? 'oauth:'+input.request : 'setup';
-        if (input.request && !/^[a-zA-Z0-9_-]{43}$/.test(input.request)) return denied();
-        return reply(200,await authentication(env,record,purpose));
+      if (input.action === 'begin' && input.request !== undefined) {
+        if (!record || typeof input.request !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(input.request)) return denied();
+        return reply(200,await authentication(env,record,'oauth:'+input.request));
       }
-      if (input.action === 'resume' && !record) {
-        try { record=await resumeEnrollment(env,input); } catch { return denied(); }
-        return reply(200,{session:issue(record,'connect',600)});
+      if (input.action === 'begin' && !record) return reply(200,await registration(env));
+      if (input.action === 'logout' && record) {
+        await sessionTime(record,req,res,true);
+        return reply(200,{signedOut:true});
       }
-      if (input.action === 'enroll' && !record) {
-        try { record = await enroll(env,input); } catch { return denied(); }
-        return reply(200,{session:issue(record,'connect',600)});
-      }
-      if (!record) return denied();
-      if (input.action === 'unlock') {
+      let remaining;
+      if (!record && ['resume','enroll'].includes(input.action)) {
+        try { record = await (input.action === 'resume' ? resumeEnrollment : enroll)(env,input); }
+        catch { return denied(); }
+        remaining=startSession(record,res);
+      } else if (record && input.action === 'unlock') {
         try { await authenticate(env,record,'setup',input); } catch { return denied(); }
-      } else if (input.action !== 'connect' || !valid(record,'connect',input.session) || !input.preferences) {
-        return denied();
-      }
+        remaining=startSession(record,res);
+      } else if (record && ['begin','connect'].includes(input.action)) {
+        remaining=await sessionTime(record,req,res);
+        if (!remaining && input.action === 'begin') return reply(200,await authentication(env,record,'setup'));
+        if (!remaining || (input.action === 'connect' && !input.preferences)) return denied();
+      } else return denied();
+      state={remaining,vercel:!!record.vercel};
       env = {...env,installRoot:record.root};
     } else if (!matchesOwner(env,input?.owner))
       return reply(401,{error:'Check the owner key you saved in Vercel.'});
     const current = await readBox(env);
-    if (current) return reply(200,{ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
-    if (input.action === 'unlock' && env.YAHMAIL_INSTALL_PUBLIC)
-      return reply(200,{session:issue({root:env.installRoot},'connect',600)});
+    if (current) return reply(200,{...state,ready:true,email:current.user,access:current.preferences?.access ?? 'read'});
+    if (env.YAHMAIL_INSTALL_PUBLIC && input.action !== 'connect') return reply(200,{...state,ready:false});
     if (input.action === 'check') return reply(200,{ready:false});
     if (input.action !== 'connect') return reply(400,{error:'Invalid step.'});
     let box;

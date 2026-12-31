@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createHash, randomBytes, sign } from 'node:crypto';
 import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { useDisk } from '../lib/storage.js';
-import { browserOrigin, runtime } from '../lib/browser.js';
+import { browserOrigin, runtime, saveBox } from '../lib/browser.js';
 import { authenticate, authentication, issue, valid } from '../lib/passkey.js';
 import setup from '../api/setup.js';
 
@@ -25,10 +25,10 @@ useDisk({
     db.set(p,b);
   },
 });
-async function call(body,from=origin) {
+async function call(body,from=origin,cookie='') {
   const result = {};
-  await setup({method:'POST',headers:{origin:from,host,'content-type':'application/json'},body},{
-    setHeader(){},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
+  await setup({method:'POST',headers:{origin:from,host,cookie,'content-type':'application/json'},body},{
+    setHeader(k,v){if(k==='Set-Cookie')result.cookie=v;},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
   });
   return result;
 }
@@ -71,10 +71,13 @@ test('only the initiating browser can enroll once, and approval is origin, purpo
   assert.equal(enrolled.code,200);
   assert.equal((await call(enroll)).code,403);
   const record=JSON.parse([...db.values()][0]);
-  assert.ok(valid(record,'connect',enrolled.body.session));
-  assert.ok(!valid(record,'connect',issue(record,'connect',-1)));
-  assert.ok(!valid(record,'setup',enrolled.body.session));
-  assert.equal((await call({action:'connect',session:enrolled.body.session})).code,403);
+  const cookie=enrolled.cookie.split(';')[0];
+  const token=cookie.split('=')[1];
+  assert.match(enrolled.cookie,/^__Host-yahmail-setup=.*; Path=\/; Max-Age=86400; Secure; HttpOnly; SameSite=Strict$/);
+  assert.ok(valid(record,'browser-setup',token));
+  assert.ok(!valid(record,'setup',token));
+  assert.equal((await call({action:'connect',session:token,preferences:{}})).code,403);
+  assert.equal((await call({action:'begin'},origin,cookie)).body.ready,false);
   const begin=(await call({action:'begin'})).body;
   assert.equal((await call(assertion(begin,1))).code,403);
   assert.equal((await call(assertion(begin,5,'https://other.vercel.app'))).code,403);
@@ -99,10 +102,10 @@ test('automatic setup requires the signed domain, account, tab and expiry and ca
     const data=Buffer.from(['yahmail-resume-v1',url,key,b64(hash(verifier)),expires].join('\n'));
     return {action:'resume',verifier,signature:expires+'.'+b64(sign('sha256',data,{key:guide.privateKey,dsaEncoding:'ieee-p1363'}))};
   }
-  const send=async body=>{
+  const send=async (body,cookie='')=>{
     const result={};
-    await setup({method:'POST',headers:{origin:site,host:domain,'content-type':'application/json'},body},{
-      setHeader(){},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
+    await setup({method:'POST',headers:{origin:site,host:domain,cookie,'content-type':'application/json'},body},{
+      setHeader(k,v){if(k==='Set-Cookie')result.cookie=v;},writeHead(code){result.code=code;return this;},end(v){result.body=JSON.parse(v);},
     });
     return result;
   };
@@ -112,9 +115,44 @@ test('automatic setup requires the signed domain, account, tab and expiry and ca
     assert.equal((await send(bad)).code,403);
   const first=await send(good);
   assert.equal(first.code,200);
-  assert.deepEqual(Object.keys(first.body),['session']);
+  assert.deepEqual(first.body,{remaining:86400000,ready:false,vercel:true});
+  assert.ok(first.cookie);
   assert.equal((await send(good)).code,403);
   assert.equal((await send({...good,action:'unlock'})).code,403);
   const later=await send({action:'begin'});
   assert.ok(later.body.vercel && !later.body.install && !later.body.optionsJSON);
+});
+
+test('refresh keeps a fixed lifetime, logout revokes the cookie, and OAuth still requires its own proof',async t=>{
+  const previous=process.env;
+  const local={...env,YAHMAIL_INSTALL_PUBLIC:b64(raw(keys()))+'.'+b64(hash('owner'))};
+  process.env=local;
+  t.after(()=>{process.env=previous;});
+  const record={root:randomBytes(32).toString('hex'),vercel:true};
+  db.set('private/owner-'+b64(hash(origin+':'+local.YAHMAIL_INSTALL_PUBLIC))+'.json',JSON.stringify(record));
+  await saveBox({...local,installRoot:record.root},{user:'fixture@att.net',key:'fictional-only',preferences:{access:'read'}});
+  const token=issue(record,'browser-setup',60);
+  const cookie='other=value; __Host-yahmail-setup='+token;
+  const begin={action:'begin'};
+  const refreshed=await call(begin,origin,cookie);
+  assert.equal(refreshed.cookie,undefined);
+  assert.equal(refreshed.body.email,'fixture@att.net');
+  assert.equal(refreshed.body.access,'read');
+  assert.ok(refreshed.body.remaining>0 && refreshed.body.remaining<=60000);
+  assert.ok(!JSON.stringify(refreshed.body).includes('fictional-only'));
+  const request=b64(randomBytes(32));
+  const approval=await call({...begin,request},origin,cookie);
+  assert.ok(valid(record,'oauth:'+request,approval.body.token));
+  assert.equal(approval.body.email,undefined);
+  await assert.rejects(authenticate(local,record,'oauth:'+request,{token}));
+  for(const bad of [token+'x',issue(record,'browser-setup',-1),issue(record,'setup')]){
+    const denied=await call(begin,origin,'__Host-yahmail-setup='+bad);
+    assert.ok(denied.body.challenge && !denied.body.email);
+  }
+  assert.equal((await call({action:'logout'},'https://other.vercel.app',cookie)).code,403);
+  const out=await call({action:'logout'},origin,cookie);
+  assert.match(out.cookie,/Max-Age=0/);
+  assert.equal((await call(begin,origin,cookie)).body.email,undefined);
+  assert.equal((await call({action:'connect',preferences:{}},origin,cookie)).code,403);
+  assert.equal((await call({action:'logout'},origin,cookie)).code,200);
 });

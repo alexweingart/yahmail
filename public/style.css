@@ -498,3 +498,5 @@ code {
 .setup .client-actions :is(button, a) { padding:12px 6px; }
 .setup .client-actions a.primary { display:grid; place-items:center; text-decoration:none; text-align:center; border-radius:9px; font-size:14px; font-weight:570; line-height:1.4; color:white; }
 .setup .assistants ol { margin-top:0; }
+.setup .signout { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #e8e4f1; padding-top:12px; margin-top:20px; font-size:13px; color:#635f79; }
+.setup .signout button { white-space:nowrap; }
