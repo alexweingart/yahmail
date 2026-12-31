@@ -51,7 +51,7 @@ Use **Off** or **Enabled** to limit each tool. ChatGPT and Claude control when t
 
 | If you need… | Consider | What you trade off with YahMail |
 | --- | --- | --- |
-| Read-only search across several accounts | [imap-mcp](https://github.com/LeeFlannery/imap-mcp) | YahMail supports multiple accounts through separate connections. It has no combined search. |
+| Read-only search across several accounts | [imap-mcp](https://github.com/LeeFlannery/imap-mcp) | The [Vercel browser installer](docs/browser.md#add-another-mailbox) supports multiple mailboxes on one connection. Assistants search each authorized address separately and can combine the results. |
 | A browser dashboard and built-in OAuth sign-in on Vercel | [GPTmail](https://github.com/ozandikici/GPTmail) | YahMail has a permissions dashboard. YahMail’s managed dashboard supports keys or external OAuth. Single-owner Yahoo and AT&T pairing is a separate deployment mode. |
 | A read-only default with the option to send later | [Classic Mail MCP](https://github.com/kapitelh/classic-mail-mcp) | YahMail dashboard grants enable organization tools by default. Choose Read only if needed. |
 | A managed service, multiple inboxes or scheduled sending | [MCPEmails](https://github.com/Albretsen/MCPEmails) | You operate YahMail yourself and control the deployment and its credentials. |

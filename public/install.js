@@ -4,6 +4,7 @@ import { detectProvider } from './provider.js';
 
 export function install(view, info) {
   let viaVercel=false;
+  let saved, adding=false;
   let signedIn = false, owner = '', email = '', timer;
   let steps = [1, 2, 3];
   const channel = info.passkey && window.BroadcastChannel ? new BroadcastChannel('yahmail.setup') : null;
@@ -19,9 +20,11 @@ export function install(view, info) {
       ${step ? `<div class="setup-track" aria-label="Step ${step} of ${steps.length}">${steps.map(n => `<span class="${n <= stage ? 'on':''}"></span>`).join('')}</div>
       <small>PRIVATE SETUP &nbsp; / &nbsp; ${step} OF ${steps.length}</small>` : ''}
       <h1>${title}</h1>${content}
+      ${adding?'<button class="link" id="cancel-add">Cancel</button>':''}
       <p class="error" role="alert"></p>
       ${signedIn ? '<div class="signout"><span>Signed in on this browser</span><button type="button" class="link" id="signout">Sign out</button></div>' : ''}
     </section>`;
+    if (adding) view.querySelector('#cancel-add').onclick=()=>home(saved);
     if (signedIn) view.querySelector('#signout').onclick = async event => {
       const button = event.currentTarget;
       button.disabled = true;
@@ -83,7 +86,7 @@ export function install(view, info) {
       timer = setTimeout(() => location.reload(),state.remaining);
       if (state.ready) {
         steps = [];
-        return ready(state.email,state.access);
+        return home(state);
       }
       address();
     };
@@ -176,19 +179,21 @@ export function install(view, info) {
     submit(async f => {
       owner = f.owner;
       const state = await send({action:'check'});
-      if (state.ready) return ready(state.email,state.access);
+      if (state.ready) return home(state);
       timer = setTimeout(() => location.reload(), 600000);
       address();
     });
   }
   function address() {
-    shell(2,'Which inbox do you use?',`
+    shell(2,adding?'Add a mailbox':'Which inbox do you use?',`
       <p>We’ll identify Yahoo or AT&amp;T on this device.</p>
       <form><label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
       <button class="primary" type="submit">Continue</button></form>`);
     view.querySelector('input').value = email;
     submit(f => {
       email = f.email.trim();
+      if (adding && saved.accounts.some(a=>a.email.toLowerCase()===email.toLowerCase()))
+        return error('This mailbox is already on your list.');
       const provider = detectProvider(email);
       if (provider) return credential(provider);
       shell(2,'Is this a Yahoo address?',`<p>We couldn’t identify that domain. Continue only for a Yahoo mailbox. AT&amp;T setup currently supports @att.net only.</p>
@@ -217,11 +222,43 @@ export function install(view, info) {
     }
     submit(async f => {
       view.querySelector('#edit').disabled = true;
+      const cancel = view.querySelector('#cancel-add');
+      if (cancel) cancel.disabled=true;
       try {
-        const state = await send({action:'connect',email,key:f.key,yahoo:!att,permissions:'per-connection'});
+        const state = await send({action:adding?'add':'connect',email,key:f.key,yahoo:!att,permissions:'per-connection'});
+        if (adding) return home(state,true);
+        saved = {...state,accounts:state.accounts ?? [{email:state.email}]};
         ready(state.email,state.access);
-      } finally { const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
+      } finally { if (cancel) cancel.disabled=false; const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
     });
+  }
+  function home(state,added=false) {
+    owner = email = '';
+    adding=false;
+    saved={...state,accounts:state.accounts ?? [{email:state.email}]};
+    if (!signedIn) clearTimeout(timer);
+    steps = [];
+    const expandable = signedIn && state.access==='per-connection';
+    shell(0,'Your mailboxes',`
+      ${added?'<p class="notice" role="status">Mailbox added. Existing assistants still have their original access.</p>':''}
+      <div class="mailbox-list"></div>
+      ${expandable?'<button id="add-mailbox" class="link">＋ Add another mailbox</button>':''}
+      <div class="connections"><h2>Assistants</h2>
+      <p class="sub">${saved.accounts.length>1
+        ?'To share another mailbox, reconnect YahMail in your assistant’s settings. Choose access for each address when you approve.'
+        :'Connect ChatGPT, Claude or another MCP client. Manage existing connections in your assistant’s settings.'}</p>
+      <button class="primary" id="assist">Connect an assistant</button></div>`);
+    const list = view.querySelector('.mailbox-list');
+    for (const {email:address} of saved.accounts) {
+      const row=document.createElement('div');
+      row.className='mailbox';
+      row.innerHTML=`<span class="mail-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg></span>
+        <div><strong></strong><div class="sub">${detectProvider(address)==='att'?'AT&amp;T Mail':'Yahoo Mail'}</div></div>`;
+      row.querySelector('strong').textContent=address;
+      list.append(row);
+    }
+    if (expandable) view.querySelector('#add-mailbox').onclick=()=>{adding=true;address();};
+    view.querySelector('#assist').onclick=()=>ready(saved.email,saved.access);
   }
   function ready(user,access) {
     const method = viaVercel ? 'Vercel account' : info.passkey ? 'passkey' : 'owner key';
@@ -229,7 +266,7 @@ export function install(view, info) {
     if (!signedIn) clearTimeout(timer);
     shell(3,'Connect an assistant',`
       <p><strong id="email"></strong></p>
-      <p class="sub">${access==='per-connection'?'Choose access and privacy filters when you approve each assistant.':access==='write'?'Read and write':'Read only'}</p>
+      <p class="sub">${saved.accounts.length>1?'Already added YahMail? Reconnect it in your assistant’s settings to update access. Use the same server URL.':access==='per-connection'?'Choose access and privacy filters when you approve each assistant.':access==='write'?'Read and write':'Read only'}</p>
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
       <div class="client-actions">
         <button class="primary" data-open="chatgpt" aria-controls="chatgpt-steps">Copy URL &amp; open ChatGPT ↗</button>
@@ -265,8 +302,10 @@ export function install(view, info) {
           <p class="sub">Your assistant can renew access automatically. If access expires, reconnect from your assistant.</p>
           <p class="sub">Using another client? <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noopener noreferrer">Check compatibility ↗</a></p>
         </details>
-      </div>`);
-    view.querySelector('#email').textContent = user;
+      </div>
+      <button class="link" id="mailbox-home">Your mailboxes →</button>`);
+    view.querySelector('#email').textContent = saved.accounts.length>1
+      ? saved.accounts.length+' mailboxes · Choose which to share during approval' : user;
     const endpoint = location.origin + '/mcp';
     view.querySelector('#url').textContent = endpoint;
     const prompt = view.querySelector('#prompt');
@@ -279,7 +318,12 @@ export function install(view, info) {
     };
     const promptPanel = prompt.closest('details');
     promptPanel.addEventListener('toggle', fitPrompt);
-    new ResizeObserver(fitPrompt).observe(promptPanel);
+    const observer = new ResizeObserver(fitPrompt);
+    observer.observe(promptPanel);
+    view.querySelector('#mailbox-home').onclick = () => {
+      observer.disconnect();
+      home(saved);
+    };
     const status = view.querySelector('#copy-status');
     async function copy(text, isPrompt=false) {
       try {

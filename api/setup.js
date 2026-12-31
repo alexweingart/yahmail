@@ -1,4 +1,4 @@
-import { browserOrigin, matchesOwner, readBox, saveBox, mailbox } from '../lib/browser.js';
+import { browserOrigin, matchesOwner, readBox, saveBox, mailbox, accounts, summary, addMailbox } from '../lib/browser.js';
 import { resumeEnrollment, readOwner, registration, enroll, authentication, authenticate } from '../lib/passkey.js';
 import { startSession, sessionTime, issueConsent } from '../lib/setup-session.js';
 import { verifyInbox } from '../lib/mail.js';
@@ -24,7 +24,7 @@ export default async function setup(req,res) {
       if (input.action === 'displayEmail') {
         if (!record || !(await sessionTime(record,req,res))) return reply(200,{});
         const box = await readBox({...env,installRoot:record.root});
-        return reply(200,{email:box?.user});
+        return reply(200,box ? summary(box) : {});
       }
       if (input.action === 'begin' && input.request !== undefined) {
         if (!record || typeof input.request !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(input.request)) return denied();
@@ -48,7 +48,7 @@ export default async function setup(req,res) {
       } else if (record && input.action === 'unlock') {
         try { await authenticate(env,record,'setup',input); } catch { return denied(); }
         remaining=startSession(record,res);
-      } else if (record && ['begin','connect'].includes(input.action)) {
+      } else if (record && ['begin','connect','add'].includes(input.action)) {
         remaining=await sessionTime(record,req,res);
         if (!remaining && input.action === 'begin') return reply(200,{...await authentication(env,record,'setup'),deployment:record.vercel ? env.YAHMAIL_INSTALL_PUBLIC.split('.')[0] : undefined});
         if (!remaining || (input.action === 'connect' && !input.preferences && input.permissions !== 'per-connection')) return denied();
@@ -58,10 +58,14 @@ export default async function setup(req,res) {
     } else if (!matchesOwner(env,input?.owner))
       return reply(401,{error:'Check the owner key you saved in Vercel.'});
     const current = await readBox(env);
-    if (current) return reply(200,{...state,ready:true,email:current.user,access:current.permissions ?? current.preferences?.access ?? 'read'});
-    if (env.YAHMAIL_INSTALL_PUBLIC && input.action !== 'connect') return reply(200,{...state,ready:false});
+    const adding=input.action==='add';
+    if (adding && (!env.YAHMAIL_INSTALL_PUBLIC || !state.remaining || current?.permissions!=='per-connection' ||
+        current.preferences || input.permissions!=='per-connection' || input.preferences!==undefined))
+      return reply(403,{error:'Sign in to a supported deployment before adding a mailbox.'});
+    if (current && !adding) return reply(200,{...state,ready:true,...summary(current),access:current.permissions ?? current.preferences?.access ?? 'read'});
+    if (!adding && env.YAHMAIL_INSTALL_PUBLIC && input.action !== 'connect') return reply(200,{...state,ready:false});
     if (input.action === 'check') return reply(200,{ready:false});
-    if (input.action !== 'connect') return reply(400,{error:'Invalid step.'});
+    if (!adding && input.action !== 'connect') return reply(400,{error:'Invalid step.'});
     let box;
     try {
       box = mailbox(input);
@@ -69,8 +73,18 @@ export default async function setup(req,res) {
     } catch {
       return reply(400,{error:'Check the address and dedicated mail credential.'});
     }
+    if (adding && accounts(current).some(b=>b.user.toLowerCase()===box.user.toLowerCase()))
+      return reply(409,{error:'This mailbox is already on your list.'});
     try { await verifyInbox(box); } catch {
       return reply(422,{error:'Could not open INBOX. Check the email and dedicated mail credential. If the provider is busy, wait before trying again.'});
+    }
+    if (adding) {
+      try {
+        const updated=await addMailbox(env,box);
+        return reply(200,{ready:true,...summary(updated),access:updated.permissions});
+      } catch {
+        return reply(409,{error:'Could not save the mailbox. Refresh to check your list before trying again.'});
+      }
     }
     await saveBox(env,box);
     return reply(200,{ready:true,email:box.user,access:box.permissions ?? box.preferences?.access ?? 'read'});

@@ -1,9 +1,11 @@
+import {bindMailboxes} from './mailboxes.js';
 import {bindChoices} from './choices.js';
 import {beginLogin} from './vercel-login.js';
 import { startAuthentication } from './webauthn.js';
 
 for (const form of document.querySelectorAll('form')) {
-  bindChoices(form);
+  if (form.hasAttribute('data-multi')) bindMailboxes(form,beginLogin,startAuthentication);
+  else bindChoices(form);
   form.onsubmit = async event => {
     event.preventDefault();
     const button = event.submitter;
@@ -21,6 +23,7 @@ for (const form of document.querySelectorAll('form')) {
       const result = await fetch('/api/setup',{signal:controller.signal,method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'begin',request,useSession})});
       if (useSession && result.status===401) {
+        if (form.hasAttribute('data-multi')) return location.reload();
         delete form.dataset.session;
         form.querySelector('[data-login-hint]').hidden=false;
         document.getElementById('account').hidden=true;

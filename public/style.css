@@ -482,3 +482,14 @@ main.wrap:has(.setup) { margin: clamp(20px,5vh,52px) auto; }
 .setup .assistants ol { margin-top:0; }
 .setup .signout { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:12px; margin-top:20px; font-size:13px; color:#635f79; }
 .setup .signout button { white-space:nowrap; }
+
+.setup .mailbox { display:flex; align-items:center; gap:14px; margin:24px 0; }
+.mailbox .mail-icon { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:12px; background:#eee5f9; color:var(--violet); }
+.mailbox strong { font-size:18px; letter-spacing:-.02em; }
+.setup #assist { width:100%; }
+.setup .connections { margin-top:20px; padding-top:20px; border-top:1px solid var(--line); }
+.setup .connections p { margin-top:6px; }
+.setup #add-mailbox { padding:6px 0; font-size:15px; font-weight:650; }
+.setup .notice { padding:12px 16px; border-radius:10px; background:#eee5f9; color:#49305f; }
+.setup .mailbox + .mailbox { padding-top:18px; border-top:1px solid var(--line); }
+.setup #mailbox-home { padding-left:0; margin-top:8px; }

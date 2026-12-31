@@ -2,7 +2,7 @@
 
 [Deploy your own copy on Vercel](https://yahmail.vercel.app/#deploy)
 
-Connect one inbox to ChatGPT, Claude or [another compatible MCP client](clients.md). No command line is needed. Start with a test mailbox. Review [provider restrictions](hosting.md#yahoo-developer-access) and [privacy](../PRIVACY.md) first. The provider must allow your intended use.
+Connect your inboxes to ChatGPT, Claude or [another compatible MCP client](clients.md). No command line is needed. Start with a test mailbox. Review [provider restrictions](hosting.md#yahoo-developer-access) and [privacy](../PRIVACY.md) first. The provider must allow your intended use.
 
 ## 1. Create your project
 
@@ -10,11 +10,17 @@ Connect one inbox to ChatGPT, Claude or [another compatible MCP client](clients.
 - Start from the [official guide](https://yahmail.vercel.app/#deploy) in a regular browser window. Click Deploy on Vercel yourself and sign in with the account you will use for this project. To skip identity linking, choose passkey-only setup before deploying. Never reuse a generated link or one sent by someone else. Your browser creates a temporary, non-exportable signing key. Its public half prefills `YAHMAIL_INSTALL_PUBLIC`. Leave it unchanged. If blank, restart from the guide.
 - Under **Add Products**, choose **Add** next to Blob Store and confirm **Private** to unlock Deploy. Deploy, then open the production domain in the Vercel dashboard. If the store prompt is missing, use Storage → Create Database → Blob → Private, connect it to Production and redeploy. Keep secrets and storage restricted to trusted production code. Review access to your Vercel team and Git repository, including preview builds.
 
-## 2. Connect your mailbox
+## 2. Connect your first mailbox
 
 Check that the domain matches your own Vercel production project. For automatic setup, keep the generated project name and open the production site in the same browser profile within 24 hours. The browser briefly visits the guide to verify your installation and returns to **Which inbox do you use?** If prompted, choose **Sign in with Vercel**, confirm the domain and use the original account. Keep access to that account for later visits and approvals. For passkey-only setup, choose **Verify browser** and create your passkey. Then enter your email. Follow the link for a dedicated AT&T secure mail key or Yahoo app password. Never put any of these values in a chat, repository, URL or support ticket.
 
 **Connect inbox** checks the dedicated credential automatically by opening the Inbox read-only over TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
+
+### Add another mailbox
+
+On a current Vercel browser installation, open **Your mailboxes → Add another mailbox**. Enter the next address and its own dedicated mail credential on the private site. One private store holds all of these credentials. Keep separate deployments for different owners.
+
+Existing approvals keep their original access. Reconnect YahMail in each assistant that should use more mailboxes. Keep the same MCP URL. Choose **No access**, **Read only** or **Read and write** and set filters separately for each address. Additional mailboxes start with no access. The assistant sees approved addresses and searches one mailbox per call. It can combine the results in a single answer. Each mail action must specify an authorized address. If the assistant still shows the old tools, refresh the connection and start a new chat.
 
 New browser approvals include every selectable mail folder by default, including Sent, Drafts, Spam and Trash. Select **Limit to Inbox** under **Privacy filters** to restrict searches, reads and actions on existing messages to the Inbox. Sending, saving drafts and moving messages to another folder still depend on the approved write permissions. Existing connections keep their original scope. Hosts can enforce the Inbox limit with `HIDE_NON_INBOX=block`.
 
@@ -24,7 +30,7 @@ Access tokens last up to 30 minutes. New per-connection approvals expire after 3
 
 ### Refreshing and signing out
 
-On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. A saved mailbox reopens on the assistant connection screen. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires an explicit Allow click. A current Vercel session lets you finish on that screen. After it expires, a recognized deployment opens Vercel sign-in directly. A new browser or unknown deployment asks you to confirm the domain before signing in. Passkey-only installations still require your passkey.
+On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. Returning to your private site opens **Your mailboxes**. Choose **Connect an assistant** for the server URL and instructions. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires an explicit Allow click. A current Vercel session lets you finish on that screen. After it expires, a recognized deployment opens Vercel sign-in directly. A new browser or unknown deployment asks you to confirm the domain before signing in. Passkey-only installations still require your passkey.
 
 ## 3. Add your assistant
 

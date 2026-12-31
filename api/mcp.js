@@ -45,8 +45,8 @@ export default async function handler(req, res) {
     return res.writeHead(401, { 'WWW-Authenticate': challenge }).end();
   }
   const server = tools(
-    session.client,
-    session.env,
+    session.accounts?.[0].client ?? session.client,
+    session.accounts?.[0].env ?? session.env,
     env.AUTH_MODE === 'paired'
       ? (cfg, action, args) =>
           ['search', 'read'].includes(action)
@@ -54,6 +54,8 @@ export default async function handler(req, res) {
             : mail(cfg, action, args, limits)
       : undefined,
     env,
+    undefined,
+    session.accounts,
   );
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
