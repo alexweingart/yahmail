@@ -1,3 +1,4 @@
+import {shareMailbox} from './sharing.js';
 import {beginLogin} from './vercel-login.js';
 import { startRegistration, startAuthentication } from './webauthn.js';
 import { detectProvider } from './provider.js';
@@ -226,13 +227,24 @@ export function install(view, info) {
       if (cancel) cancel.disabled=true;
       try {
         const state = await send({action:adding?'add':'connect',email,key:f.key,yahoo:!att,permissions:'per-connection'});
-        if (adding) return home(state,true);
+        if (adding) {
+          adding=false;
+          saved=state;
+          const account=state.accounts?.find(a=>a.email.toLowerCase()===email.toLowerCase());
+          email='';
+          if (account) return sharing(account,true);
+          return home(state);
+        }
         saved = {...state,accounts:state.accounts ?? [{email:state.email}]};
         ready(state.email,state.access);
       } finally { if (cancel) cancel.disabled=false; const edit = view.querySelector('#edit'); if (edit) edit.disabled = false; }
     });
   }
-  function home(state,added=false) {
+  function sharing(account,added=false) {
+    return shareMailbox({view,shell,send,account,added,startAuthentication,
+      back:changed=>home(saved,changed)});
+  }
+  function home(state,changed=false) {
     owner = email = '';
     adding=false;
     saved={...state,accounts:state.accounts ?? [{email:state.email}]};
@@ -240,21 +252,29 @@ export function install(view, info) {
     steps = [];
     const expandable = signedIn && state.access==='per-connection';
     shell(0,'Your mailboxes',`
-      ${added?'<p class="notice" role="status">Mailbox added. Existing assistants still have their original access.</p>':''}
+      ${changed?'<p class="notice" role="status">Assistant access updated.</p>':''}
       <div class="mailbox-list"></div>
       ${expandable?'<button id="add-mailbox" class="link">＋ Add another mailbox</button>':''}
       <div class="connections"><h2>Assistants</h2>
       <p class="sub">${saved.accounts.length>1
-        ?'To share another mailbox, reconnect YahMail in your assistant’s settings. Choose access for each address when you approve.'
+        ?'Use Assistant access to share an added mailbox with an existing ChatGPT or Claude connection.'
         :'Connect ChatGPT, Claude or another MCP client. Manage existing connections in your assistant’s settings.'}</p>
       <button class="primary" id="assist">Connect an assistant</button></div>`);
     const list = view.querySelector('.mailbox-list');
-    for (const {email:address} of saved.accounts) {
+    for (const account of saved.accounts) {
+      const address=account.email;
       const row=document.createElement('div');
       row.className='mailbox';
       row.innerHTML=`<span class="mail-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg></span>
         <div><strong></strong><div class="sub">${detectProvider(address)==='att'?'AT&amp;T Mail':'Yahoo Mail'}</div></div>`;
       row.querySelector('strong').textContent=address;
+      if (expandable && account.id && account.id!=='primary') {
+        const manage=document.createElement('button');
+        manage.className='link manage-access';
+        manage.textContent='Assistant access';
+        manage.onclick=()=>sharing(account);
+        row.lastElementChild.append(manage);
+      }
       list.append(row);
     }
     if (expandable) view.querySelector('#add-mailbox').onclick=()=>{adding=true;address();};
@@ -266,7 +286,7 @@ export function install(view, info) {
     if (!signedIn) clearTimeout(timer);
     shell(3,'Connect an assistant',`
       <p><strong id="email"></strong></p>
-      <p class="sub">${saved.accounts.length>1?'Already added YahMail? Reconnect it in your assistant’s settings to update access. Use the same server URL.':access==='per-connection'?'Choose access and privacy filters when you approve each assistant.':access==='write'?'Read and write':'Read only'}</p>
+      <p class="sub">${saved.accounts.length>1?'Use this URL for a new connection. For existing connections, open Assistant access under Your mailboxes.':access==='per-connection'?'Choose access and privacy filters when you approve each assistant.':access==='write'?'Read and write':'Read only'}</p>
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
       <div class="client-actions">
         <button class="primary" data-open="chatgpt" aria-controls="chatgpt-steps">Copy URL &amp; open ChatGPT ↗</button>

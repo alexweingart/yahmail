@@ -20,7 +20,11 @@ Check that the domain matches your own Vercel production project. For automatic 
 
 On a current Vercel browser installation, open **Your mailboxes → Add another mailbox**. Enter the next address and its own dedicated mail credential on the private site. One private store holds all of these credentials. Keep separate deployments for different owners.
 
-Existing approvals keep their original access. Reconnect YahMail in each assistant that should use more mailboxes. Keep the same MCP URL. Choose **No access**, **Read only** or **Read and write** and set filters separately for each address. Additional mailboxes start with no access. The assistant sees approved addresses and searches one mailbox per call. It can combine the results in a single answer. Each mail action must specify an authorized address. If the assistant still shows the old tools, refresh the connection and start a new chat.
+For an existing ChatGPT or Claude connection, select **Read only** or **Read and write** and choose privacy filters on **Share your new mailbox**. New shares start with **No access**. You can also skip this step. Open **Assistant access** beside an added address to grant, change or withdraw these extra permissions. They apply on the next server request and survive automatic renewal. Other approvals, including a second connection for the same app, remain separate.
+
+If a connection predates this feature, ask the assistant to use YahMail once and refresh the list. If the assistant has cached the old tools, refresh its tools or start a new chat. Reconnect for a broader OAuth scope, a change to the original mailbox selections, an expired authorization or a different client. A read-only connection cannot gain write access through this screen.
+
+Ask the assistant to list authorized mailboxes with `mail_accounts`. It can search each address separately and combine results. With multiple mailboxes, each mail action needs an explicit address.
 
 New browser approvals include every selectable mail folder by default, including Sent, Drafts, Spam and Trash. Select **Limit to Inbox** under **Privacy filters** to restrict searches, reads and actions on existing messages to the Inbox. Sending, saving drafts and moving messages to another folder still depend on the approved write permissions. Existing connections keep their original scope. Hosts can enforce the Inbox limit with `HIDE_NON_INBOX=block`.
 

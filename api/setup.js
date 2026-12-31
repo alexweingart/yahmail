@@ -1,6 +1,7 @@
-import { browserOrigin, matchesOwner, readBox, saveBox, mailbox, accounts, summary, addMailbox } from '../lib/browser.js';
+import { browserOrigin, matchesOwner, readBox, saveBox, mailbox, accounts, summary, addMailbox, connections } from '../lib/browser.js';
 import { resumeEnrollment, readOwner, registration, enroll, authentication, authenticate } from '../lib/passkey.js';
 import { startSession, sessionTime, issueConsent } from '../lib/setup-session.js';
+import { sharingPurpose } from '../lib/sharing.js';
 import { verifyInbox } from '../lib/mail.js';
 
 export default async function setup(req,res) {
@@ -39,6 +40,30 @@ export default async function setup(req,res) {
       if (input.action === 'logout' && record) {
         await sessionTime(record,req,res,true);
         return reply(200,{signedOut:true});
+      }
+      if (['sharing','share','confirmShare'].includes(input.action)) {
+        if (!record || !(await sessionTime(record,req,res))) return denied();
+        const privateEnv={...env,installRoot:record.root};
+        const box=await readBox(privateEnv);
+        if (box?.permissions!=='per-connection' || box.preferences ||
+            !box.additional?.some(b=>b.id===input.mailbox)) return denied();
+        const manager=connections(privateEnv);
+        if (input.action==='sharing') {
+          return reply(200,{connections:await manager.list(input.mailbox),
+            inboxOnly:env.HIDE_NON_INBOX==='block',passkey:!record.vercel});
+        }
+        if (input.action==='confirmShare')
+          return reply(200,await authentication(env,record,sharingPurpose(input)));
+        if (!record.vercel) {
+          try { await authenticate(env,record,sharingPurpose(input),input.proof); }
+          catch { return denied(); }
+        }
+        try {
+          await manager.update(input.mailbox,input.changes,{HIDE_NON_INBOX:env.HIDE_NON_INBOX});
+          return reply(200,{saved:true});
+        } catch {
+          return reply(409,{error:'Could not save access. Reload the connections and review your choices.'});
+        }
       }
       let remaining;
       if (!record && ['resume','enroll'].includes(input.action)) {

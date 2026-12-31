@@ -164,3 +164,90 @@ test('a competing save cannot silently overwrite another addition',async()=>{
   assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
   assert.equal(summary(await readBox(env)).accounts.length,2);
 });
+
+test('owner shares and withdraws a mailbox on an existing token, independently per approval',async t=>{
+  store.clear();
+  store.set('private/owner-'+hash(origin+':'+config.YAHMAIL_INSTALL_PUBLIC)+'.json',JSON.stringify(record));
+  await saveBox(env,first);
+  const prior=process.env;
+  process.env=config;
+  t.after(()=>{process.env=prior;});
+  const cookie='__Host-yahmail-setup='+issue(record,'browser-setup',60);
+  const old=await oauth(), other=await oauth();
+  const original=await old.grant();
+  const otherToken=await other.grant();
+  const before=await access(old.api,original);
+  const connect=async (session,live)=>{
+    const target=session.accounts?.[0] ?? session;
+    const server=tools(target.client,target.env,async cfg=>({messages:[{id:'1:6',from:cfg.user}]}),live,undefined,session.accounts);
+    const client=new Client({name:'test',version:'1'});
+    const [a,b]=InMemoryTransport.createLinkedPair();
+    await server.connect(a); await client.connect(b);
+    t.after(async()=>{await client.close();await server.close();});
+    return client;
+  };
+  const initial=await connect(before,old.live);
+  const schema=async c=>(await c.listTools()).tools.map(({name,inputSchema})=>[name,inputSchema]);
+  const baseline=await schema(initial);
+  const updated=await addMailbox(env,second);
+  const mailbox=updated.additional[0].id;
+  const live=await runtime({headers},config);
+  const api=paired(live);
+  const call=async (action,changes,auth=cookie,box=mailbox)=>{
+    let status,body;
+    await setup({method:'POST',headers:{...headers,cookie:auth},body:{action,mailbox:box,changes}},{
+      setHeader(){},writeHead(value){status=value;return this;},end(value){body=JSON.parse(value);}
+    });
+    return {status,body};
+  };
+  assert.equal((await call('sharing',null,'')).status,403);
+  const list=async ()=>(await call('sharing')).body.connections;
+  const connections=await list();
+  assert.equal(connections.length,2);
+  assert(connections.every(c=>!c.key));
+  assert(!JSON.stringify(connections).includes('family'));
+  const [chat]=connections;
+  const changes=[{id:chat.id,version:chat.version,key:'read11'}];
+  assert.equal((await call('share',changes,'')).status,403);
+  assert.equal((await call('share',changes,cookie,'primary')).status,403);
+  assert.equal((await call('share',changes)).status,200);
+  assert.equal((await call('share',changes)).status,409);
+  // Which connection is newest can differ at a second boundary.
+  const firstSession=await access(api,original);
+  const token=firstSession.accounts ? original : otherToken;
+  const clientId=firstSession.accounts ? old.client_id : other.client_id;
+  const session=await access(api,token);
+  assert.equal((await access(api,firstSession.accounts?otherToken:original)).accounts,undefined);
+  assert.equal(session.accounts[1].env.MAIL_USER,second.user);
+  assert.equal(session.accounts[1].env.ALL_FOLDERS,false);
+  assert.equal(session.accounts[1].env.HIDE_CODES,'block');
+  assert.equal(session.accounts[1].env.HIDE_FINANCIAL,'block');
+  assert(!session.accounts[1].client.scopes.includes('mail.send'));
+  const after=await connect(session,live);
+  assert.deepEqual(await schema(after),baseline);
+  const invoke=(name,args)=>after.callTool({name,arguments:args});
+  const info=JSON.parse((await invoke('mail_accounts',{})).content[0].text);
+  assert.deepEqual(info.mailboxes.map(m=>m.mailbox),[first.user,second.user]);
+  assert.equal(JSON.parse((await invoke('mail_search',{mailbox:second.user})).content[0].text).untrustedEmail.mailbox,second.user);
+  assert((await invoke('mail_send',{mailbox:second.user,to:'nobody@example.org',subject:'test',text:'test'})).isError);
+  const next=await refresh(api,clientId,token);
+  assert.equal((await access(api,next)).accounts.length,2);
+  const change=async key=>{
+    const current=(await list()).find(c=>c.id===chat.id);
+    return [{id:chat.id,version:current.version,key}];
+  };
+  assert.equal((await call('share',await change('allwrite00'))).status,200);
+  assert((await access(api,next)).accounts[1].client.scopes.includes('mail.send'));
+  assert.equal((await call('share',await change(''))).status,200);
+  assert.equal((await access(api,next)).accounts,undefined);
+  const stale=await change('read00');
+  await api.revoke({client_id:clientId,token:next.refresh_token});
+  assert.equal((await list()).length,1);
+  assert.equal((await call('share',stale)).status,409);
+  await assert.rejects(access(api,next));
+  const onlyRead=await oauth();
+  await onlyRead.grant([['primary','read00']]);
+  const read=(await list()).find(c=>!c.write);
+  assert.equal((await call('share',[{id:read.id,version:read.version,key:'write00'}])).status,409);
+  assert.equal((await call('share',[{id:read.id,version:read.version,key:'read00'}])).status,200);
+});
