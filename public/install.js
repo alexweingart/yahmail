@@ -249,13 +249,15 @@ export function install(view, info) {
           <ol>
             <li>In <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Plugins</a>, choose <strong>Add → Add custom MCP server</strong>.</li>
             <li>Name it <strong>YahMail</strong>, paste the server URL and keep <strong>OAuth</strong> selected.</li>
-            <li>Review the notice, choose <strong>Create as a plugin</strong> and connect.</li>
+            <li>Review the notice, choose <strong>Create as a plugin</strong>.</li>
+            <li>Open <strong>YahMail → Connect → Continue to YahMail</strong>. Review and approve on your private site.</li>
           </ol>
         </details>
         <details name="assistant" id="claude-steps"><summary>Claude</summary>
           <ol>
             <li>Check the prefilled server URL in Claude and select <strong>Continue</strong>.</li>
-            <li>Check the name <strong>YahMail</strong>. Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>, then connect.</li>
+            <li>Check the name <strong>YahMail</strong>. Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>, then select <strong>Add</strong>.</li>
+            <li>If sign-in doesn’t open, select <strong>YahMail → Connect</strong>. Review and approve on your private site.</li>
           </ol>
           <p class="sub">No form? Copy the URL above. In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose New → Add custom connector and paste it.</p>
         </details>

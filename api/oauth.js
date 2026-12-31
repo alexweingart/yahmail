@@ -2,7 +2,7 @@ import { clientTitles, clientNotice } from '../lib/clients.js';
 import { runtime } from '../lib/browser.js';
 import { writeScopes } from '../lib/paired-actions.js';
 import { paired, PairingApprovalRequired } from '../lib/pair.js';
-import { approvalSteps, sendPairingPage } from '../lib/pairing-page.js';
+import { approvalSteps, permissionRows, sendPairingPage } from '../lib/pairing-page.js';
 const cookie = '__Host-yahmail';
 function params(q) {
   const entries = [...q];
@@ -79,29 +79,23 @@ export default async function handler(req, res) {
           attrs,
       ]);
       const heading = `Connect ${clientTitles.get(name)} to YahMail`;
-      const permissions = [
-        scope.includes('mail.search') && 'Search message headers',
-        scope.includes('mail.read') && 'Read message bodies',
-        ...actions.map((action) => action.slice(5)),
-      ].filter(Boolean);
-      const description = actions.length
-        ? 'Mail actions can run as soon as the assistant submits them.'
-        : 'This connection can search or read mail, according to the permissions below.';
       return sendPairingPage(res, heading, `${notice}
-        <p><strong>${actions.length ? 'Mailbox actions' : 'Read-only'}</strong> · ${label} · up to 30 days</p>
-        <p>${description}</p>
-        ${env.browserApproval ? `<p>Verification code filter ${env.HIDE_CODES==='block'?'on':'off'} · Financial mail filter ${env.HIDE_FINANCIAL==='block'?'on':'off'}. Retrieved mail goes to this assistant.</p>` : ''}
-        <ul>${permissions.map((permission) => `<li>${permission}</li>`).join('')}</ul>
+        <div class="context">${label} · Up to 30 days</div>
+        <section aria-label="Requested permissions">
+          ${permissionRows(scope)}
+        </section>
+        ${env.browserApproval ? `<div class="filters">Verification code filter <b>${env.HIDE_CODES==='block'?'on':'off'}</b> · Financial mail filter <b>${env.HIDE_FINANCIAL==='block'?'on':'off'}</b></div>` : ''}
+        <p>${actions.length ? '' : '<strong>Read-only.</strong> '}Retrieved mail goes to ${clientTitles.get(name)}. Only approve a request you started in your own account.</p>
+        ${actions.length && !env.browserApproval ? '<p>Actions can run immediately.</p>' : ''}
         ${env.passkey ? '<script type="module" src="/approve.js"></script>' : ''}
-        <p>Continue only if you started this connection in your own account.</p>
         ${env.browserApproval ? ownerForm(env,id, '/api/oauth/finish',actions.length>0) :
           approvalSteps(name, id, '/api/oauth/finish', 'Allow listed access')}
         ${extra ? `<details><summary>Optional mailbox actions</summary>
-          <p>Authorize mark, move, archive, draft, send, reply and Trash.
-          Actions run as soon as the assistant submits them.</p>
+          <p>Also allow these actions to run immediately.</p>
+          ${permissionRows(extra.actions.join(' '))}
           ${env.browserApproval ? ownerForm(env,extra.id,'/api/oauth/finish?access=actions',true) : approvalSteps(name, extra.id, '/api/oauth/finish?access=actions', 'Allow mailbox actions')}
         </details>` : ''}
-        <p>Close this tab to cancel. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
+        <footer>Close this tab to cancel · <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></footer>
       `, 200, request.redirect_uri);
 
     }
@@ -143,7 +137,7 @@ export default async function handler(req, res) {
           Once the terminal confirms approval, try again here.</p>
           <form method="post" action="${action}"><button>Try again</button></form>
           <p>If the terminal is closed or the request expired, restart pairing from your assistant.
-          <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></p>
+          <a href="https://github.com/alexweingart/yahmail/blob/main/docs/paired.md">Pairing help</a></footer>
         `, 400);
       }
       return res
@@ -189,7 +183,7 @@ function ownerForm(env,id, action, changes) {
   <input type="hidden" name="request" value="${id}">
   ${env.passkey ? '<input type="hidden" name="owner" required><p role="alert"></p>' : `<label>YahMail owner key<input style="display:block;width:100%;box-sizing:border-box;padding:.8rem;margin:.4rem 0 1rem;border:1px solid #999;border-radius:.5rem" name="owner" type="password" required maxlength="128" autocomplete="current-password"></label>
   <p>Check the domain against your Vercel project. Never enter your email password here.</p>`}
-  ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I authorize the listed actions. They can run immediately.</label></p>':''}
+  ${changes?'<p><label><input type="checkbox" name="allowChanges" value="yes" required> I allow these actions to run without another prompt.</label></p>':''}
   ${env.vercelLogin ? '<button value="vercel">Approve with Vercel</button> ' : ''}
   ${!env.vercelLogin || env.hasPasskey ? `<button value="passkey">${env.vercelLogin?'Use backup passkey':changes?'Allow listed actions':'Allow read-only access'}</button>` : ''}</form>`;
 }

@@ -142,3 +142,15 @@ test('read-only selection with both filters off remains read-only', async()=>{
  assert.equal(live.HIDE_CODES,'off');
  assert(!paired(live).discovery.scopes_supported.includes('mail.send'));
 });
+
+test('consent describes only the requested permissions', async () => {
+  const { permissionRows } = await import('../lib/pairing-page.js');
+  const limited = permissionRows('mail.search mail.mark offline_access');
+  assert.match(limited, /Search message headers/);
+  assert.match(limited, /Mark as read or unread/);
+  assert.doesNotMatch(limited, /Read message bodies|Send mail|Move to Trash|Save drafts|Reply|Archive/);
+  const write = permissionRows('mail.read mail.draft mail.send mail.reply mail.move mail.archive mail.trash');
+  for (const text of ['Read message bodies', 'Save drafts', 'Send mail', 'Reply', 'Move · Archive · Move to Trash'])
+    assert.ok(write.includes(text));
+  assert.doesNotMatch(write, /Search message headers|Mark as read/);
+});

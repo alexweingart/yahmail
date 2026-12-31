@@ -26,8 +26,8 @@ On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on
 
 Choose your assistant on the final screen. ChatGPT opens with the server URL copied to your clipboard. **Add to Claude** opens a [prefilled connector form](https://claude.com/docs/connectors/building/directory-vs-custom#share-an-install-link). Check the server address and continue. If either shortcut fails, copy your URL and follow the manual steps below.
 
-- [ChatGPT Plugins](https://chatgpt.com/plugins) → Add → Add custom MCP server. Name it YahMail, paste the URL, choose OAuth and create the plugin.
-- [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR).
+- [ChatGPT Plugins](https://chatgpt.com/plugins) → Add → Add custom MCP server. Name it YahMail, paste the URL, choose OAuth and select **Create as a plugin**. Open **YahMail → Connect → Continue to YahMail**.
+- [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR), then select **Add**. If sign-in doesn’t open, select **YahMail → Connect**.
 - Other clients can use the copyable setup prompt or the [manual instructions](clients.md).
 
 Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
