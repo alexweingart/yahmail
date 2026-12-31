@@ -493,3 +493,7 @@ code {
 .setup .assistants ol { padding-left:22px; }
 .setup #prompt { width:100%; resize:vertical; margin-bottom:8px; font:inherit; font-size:14px; line-height:1.5; }
 .setup #copy-status { color:var(--violet); font-size:14px; }
+
+.setup .client-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:10px; margin:0 0 16px; }
+.setup .client-actions button { padding:12px 6px; }
+.setup .assistants ol { margin-top:0; }

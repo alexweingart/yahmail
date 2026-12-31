@@ -211,17 +211,20 @@ export function install(view, info) {
     shell(3,'Connect an assistant',`
       <p><strong id="email"></strong> · ${access==='write'?'Read and write':'Read only'}</p>
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
+      <div class="client-actions">
+        <button class="primary" data-open="chatgpt" aria-controls="chatgpt-steps">Copy URL &amp; open ChatGPT ↗</button>
+        <button class="primary" data-open="claude" aria-controls="claude-steps">Copy URL &amp; open Claude ↗</button>
+      </div>
+      <div role="status" id="copy-status"></div>
       <div class="assistants">
-        <details name="assistant" open><summary>ChatGPT</summary>
-          <button class="primary" data-open="chatgpt">Copy URL &amp; open ChatGPT ↗</button>
+        <details name="assistant" id="chatgpt-steps" open><summary>ChatGPT</summary>
           <ol>
             <li>In <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Plugins</a>, choose <strong>Add → Add custom MCP server</strong>.</li>
             <li>Name it <strong>YahMail</strong>, paste the server URL and keep <strong>OAuth</strong> selected.</li>
             <li>Review the notice, choose <strong>Create as a plugin</strong> and connect.</li>
           </ol>
         </details>
-        <details name="assistant"><summary>Claude</summary>
-          <button class="primary" data-open="claude">Copy URL &amp; open Claude ↗</button>
+        <details name="assistant" id="claude-steps"><summary>Claude</summary>
           <ol>
             <li>In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose <strong>New → Add custom connector</strong>.</li>
             <li>Paste the server URL and select <strong>Continue</strong>.</li>
@@ -235,7 +238,6 @@ export function install(view, info) {
           <p class="sub">Other hosted clients may need an approved callback URL. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noopener noreferrer">Check compatibility ↗</a></p>
         </details>
       </div>
-      <div role="status" id="copy-status"></div>
       <p class="sub">Review the permissions on your YahMail domain and approve with your ${method}. Reconnect after 30 days.</p>`);
     view.querySelector('#email').textContent = user;
     const endpoint = location.origin + '/mcp';
@@ -259,7 +261,9 @@ export function install(view, info) {
     view.querySelector('#copy-prompt').onclick = () => copy(prompt.value,true);
     for (const button of view.querySelectorAll('[data-open]')) {
       button.onclick = async () => {
-        if (await copy(endpoint)) button.closest('details').querySelector('a').click();
+        const steps = view.querySelector('#'+button.dataset.open+'-steps');
+        steps.open = true;
+        if (await copy(endpoint)) steps.querySelector('a').click();
       };
     }
   }
