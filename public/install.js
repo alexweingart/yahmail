@@ -260,8 +260,7 @@ export function install(view, info) {
           <p class="sub">No form? Copy the URL above. In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose New → Add custom connector and paste it.</p>
         </details>
         <details name="assistant"><summary>Other MCP clients</summary>
-          <p>Paste this prompt into your assistant. It includes your server URL and setup instructions.</p>
-          <textarea id="prompt" aria-label="Setup prompt" rows="5" readonly></textarea>
+          <textarea id="prompt" aria-label="Setup prompt" rows="1" readonly></textarea>
           <button class="primary" id="copy-prompt">Copy setup prompt</button>
           <p class="sub">Other hosted clients may need an approved callback URL. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noopener noreferrer">Check compatibility ↗</a></p>
         </details>
@@ -272,6 +271,15 @@ export function install(view, info) {
     view.querySelector('#url').textContent = endpoint;
     const prompt = view.querySelector('#prompt');
     prompt.value = `Help me connect this client to my existing YahMail MCP server at ${endpoint} using Streamable HTTP, OAuth, dynamic client registration (DCR) and S256 PKCE. Check compatibility and the callback URL first. If you need the client name, ask me. Guide me through any steps you cannot perform. Let me review permissions and approve in my browser. Never request secrets or pairing lines in chat. Verify the connection by listing tools only, without accessing mail.`;
+    const fitPrompt = () => {
+      if (!prompt.clientWidth) return;
+      prompt.style.height = 'auto';
+      const border = prompt.offsetHeight - prompt.clientHeight;
+      prompt.style.height = (prompt.scrollHeight + border) + 'px';
+    };
+    const promptPanel = prompt.closest('details');
+    promptPanel.addEventListener('toggle', fitPrompt);
+    new ResizeObserver(fitPrompt).observe(promptPanel);
     const status = view.querySelector('#copy-status');
     async function copy(text, isPrompt=false) {
       try {
