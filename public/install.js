@@ -210,21 +210,58 @@ export function install(view, info) {
     clearTimeout(timer);
     shell(3,'Connect an assistant',`
       <p><strong id="email"></strong> · ${access==='write'?'Read and write':'Read only'}</p>
-      <p>Your inbox is configured. Copy your private server address.</p>
-      <div class="row"><code id="url"></code><button class="primary" id="copy">Copy URL</button></div>
-      <details open><summary>ChatGPT</summary><ol><li>Open <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">Plugins ↗</a> → Add → Add custom MCP server.</li>
-      <li>Name it YahMail. Paste the URL, choose OAuth and leave client credentials blank. Create the plugin, then choose Connect.</li>
-      <li>Verify this domain on the approval page. Review the listed permissions and confirm with your ${method}.</li></ol></details>
-      <details><summary>Claude</summary><ol><li>Open Claude → Customize → Connectors → Add custom connector.</li><li>Enter YahMail and paste the URL. Leave advanced client credentials blank. Select Connect and approve on this domain with your ${method}.</li></ol></details>
-      <details><summary>Other MCP clients</summary><p>Use Streamable HTTP, OAuth and automatic client registration. On this computer, confirm the local callback matches the app you opened. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noreferrer">Client requirements ↗</a></p></details>
-      <p class="sub">Try “Find my most recent newsletter.” Access expires after 30 days. Reconnect using your saved ${method}.</p>`);
+      <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
+      <div class="assistants">
+        <details name="assistant" open><summary>ChatGPT</summary>
+          <button class="primary" data-open="chatgpt">Copy URL &amp; open ChatGPT ↗</button>
+          <ol>
+            <li>In <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Plugins</a>, choose <strong>Add → Add custom MCP server</strong>.</li>
+            <li>Name it <strong>YahMail</strong>, paste the server URL and keep <strong>OAuth</strong> selected.</li>
+            <li>Review the notice, choose <strong>Create as a plugin</strong> and connect.</li>
+          </ol>
+        </details>
+        <details name="assistant"><summary>Claude</summary>
+          <button class="primary" data-open="claude">Copy URL &amp; open Claude ↗</button>
+          <ol>
+            <li>In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose <strong>New → Add custom connector</strong>.</li>
+            <li>Paste the server URL and select <strong>Continue</strong>.</li>
+            <li>Check the name <strong>YahMail</strong>. Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>, then connect.</li>
+          </ol>
+        </details>
+        <details name="assistant"><summary>Other MCP clients</summary>
+          <p>Paste this prompt into your assistant. It includes your server URL and setup instructions.</p>
+          <textarea id="prompt" aria-label="Setup prompt" rows="5" readonly></textarea>
+          <button class="primary" id="copy-prompt">Copy setup prompt</button>
+          <p class="sub">Other hosted clients may need an approved callback URL. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noopener noreferrer">Check compatibility ↗</a></p>
+        </details>
+      </div>
+      <div role="status" id="copy-status"></div>
+      <p class="sub">Review the permissions on your YahMail domain and approve with your ${method}. Reconnect after 30 days.</p>`);
     view.querySelector('#email').textContent = user;
     const endpoint = location.origin + '/mcp';
     view.querySelector('#url').textContent = endpoint;
-    view.querySelector('#copy').onclick = async e => {
-      try { await navigator.clipboard.writeText(endpoint); e.target.textContent = 'Copied'; }
-      catch { error('Select the address above and copy it.'); }
-    };
+    const prompt = view.querySelector('#prompt');
+    prompt.value = `Help me connect this client to my existing YahMail MCP server at ${endpoint} using Streamable HTTP, OAuth, dynamic client registration (DCR) and S256 PKCE. Check compatibility and the callback URL first. If you need the client name, ask me. Guide me through any steps you cannot perform. Let me review permissions and approve in my browser. Never request secrets or pairing lines in chat. Verify the connection by listing tools only, without accessing mail.`;
+    const status = view.querySelector('#copy-status');
+    async function copy(text, isPrompt=false) {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = isPrompt ? 'Setup prompt copied.' : 'Server URL copied.';
+        return true;
+      } catch {
+        if (isPrompt) prompt.select();
+        else window.getSelection()?.selectAllChildren(view.querySelector('#url'));
+        status.textContent = isPrompt ? 'Copy the selected prompt manually.' : 'Copy the selected URL manually, then open the link in the instructions.';
+        return false;
+      }
+    }
+    view.querySelector('#copy').onclick = () => copy(endpoint);
+    view.querySelector('#copy-prompt').onclick = () => copy(prompt.value,true);
+    for (const button of view.querySelectorAll('[data-open]')) {
+      button.onclick = async () => {
+        if (await copy(endpoint)) button.closest('details').querySelector('a').click();
+      };
+    }
   }
   if (info.passkey) return passkey();
   unlock();

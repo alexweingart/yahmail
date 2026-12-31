@@ -487,3 +487,9 @@ code {
 .setup fieldset label { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; }
 .setup fieldset .sub { margin: 3px 0 10px 26px; }
 .setup input:is([type=checkbox],[type=radio]) { width: 17px; height: 17px; margin: 2px 0; padding: 0; flex-shrink: 0; accent-color: var(--violet); }
+.setup .assistants details { border-top:1px solid #e8e4f1; margin:0; }
+.setup .assistants summary { padding:15px 0; }
+.setup .assistants .primary { width:100%; }
+.setup .assistants ol { padding-left:22px; }
+.setup #prompt { width:100%; resize:vertical; margin-bottom:8px; font:inherit; font-size:14px; line-height:1.5; }
+.setup #copy-status { color:var(--violet); font-size:14px; }

@@ -20,7 +20,13 @@ Choose **Read and write** (preselected) for search, read, mark, move, archive, d
 
 ## 3. Add your assistant
 
-Copy the address on the last screen. Choose the custom MCP option in your assistant, use OAuth and leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
+Choose your assistant on the final screen. The button copies your server URL and opens the client in a new tab. If the tab stays closed, follow the link in the instructions.
+
+- [ChatGPT Plugins](https://chatgpt.com/plugins) → Add → Add custom MCP server. Name it YahMail, paste the URL, choose OAuth and create the plugin.
+- [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR).
+- Other clients can use the copyable setup prompt or the [manual instructions](clients.md).
+
+Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
 
 Each grant is limited to the permissions you approve. Review the confirmation controls in each client. Authorized actions may run immediately. The server receives messages before applying code and financial filters. Filters may miss sensitive content or hide legitimate mail. Your chosen assistant receives returned content. Inbox access at the mail provider may exceed the assistant's permissions.
 

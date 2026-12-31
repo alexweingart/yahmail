@@ -38,7 +38,7 @@ PAIR_SECRET=<64 lowercase hex characters>
 
 4. Add your own `https://YOUR-HOST/mcp` URL in each assistant. Choose OAuth with dynamic client registration. Leave fixed client credentials empty.
    - [ChatGPT web](https://developers.openai.com/api/docs/guides/custom-mcp-server) — Open Plugins → + → Add custom MCP server. Create and install the plugin. Availability depends on account and workspace permissions.
-   - [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) — Open Customize → Connectors → Add → Custom → Web. Enter the URL and connect.
+   - [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) — Open Your plugins → New → Add custom connector. Paste the URL. Select OAuth and Automatic registration (DCR), then connect.
 5. Verify the client, origin and access on the approval page. Copy only the request line starting with `chatgpt` or `claude` into your running terminal. After a 200 response, approve in that same browser within ten minutes. Never sign a request someone sent you. Ask each assistant to find the fictional library message.
 
 ## Connect real mail read-only
