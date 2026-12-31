@@ -495,5 +495,6 @@ code {
 .setup #copy-status { color:var(--violet); font-size:14px; }
 
 .setup .client-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:10px; margin:0 0 16px; }
-.setup .client-actions button { padding:12px 6px; }
+.setup .client-actions :is(button, a) { padding:12px 6px; }
+.setup .client-actions a.primary { display:grid; place-items:center; text-decoration:none; text-align:center; border-radius:9px; font-size:14px; font-weight:570; line-height:1.4; color:white; }
 .setup .assistants ol { margin-top:0; }

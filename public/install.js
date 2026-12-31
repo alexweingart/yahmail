@@ -213,7 +213,7 @@ export function install(view, info) {
       <div class="row"><code id="url"></code><button id="copy">Copy URL</button></div>
       <div class="client-actions">
         <button class="primary" data-open="chatgpt" aria-controls="chatgpt-steps">Copy URL &amp; open ChatGPT ↗</button>
-        <button class="primary" data-open="claude" aria-controls="claude-steps">Copy URL &amp; open Claude ↗</button>
+        <a class="primary" data-open="claude" aria-controls="claude-steps" target="_blank" rel="noopener noreferrer">Add to Claude ↗</a>
       </div>
       <div role="status" id="copy-status"></div>
       <div class="assistants">
@@ -226,10 +226,10 @@ export function install(view, info) {
         </details>
         <details name="assistant" id="claude-steps"><summary>Claude</summary>
           <ol>
-            <li>In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose <strong>New → Add custom connector</strong>.</li>
-            <li>Paste the server URL and select <strong>Continue</strong>.</li>
+            <li>Check the prefilled server URL in Claude and select <strong>Continue</strong>.</li>
             <li>Check the name <strong>YahMail</strong>. Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>, then connect.</li>
           </ol>
+          <p class="sub">No form? Copy the URL above. In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose New → Add custom connector and paste it.</p>
         </details>
         <details name="assistant"><summary>Other MCP clients</summary>
           <p>Paste this prompt into your assistant. It includes your server URL and setup instructions.</p>
@@ -259,13 +259,21 @@ export function install(view, info) {
     }
     view.querySelector('#copy').onclick = () => copy(endpoint);
     view.querySelector('#copy-prompt').onclick = () => copy(prompt.value,true);
-    for (const button of view.querySelectorAll('[data-open]')) {
-      button.onclick = async () => {
-        const steps = view.querySelector('#'+button.dataset.open+'-steps');
-        steps.open = true;
-        if (await copy(endpoint)) steps.querySelector('a').click();
-      };
-    }
+    const claude = view.querySelector('[data-open="claude"]');
+    const link = new URL('https://claude.ai/customize/connectors');
+    link.search = new URLSearchParams({
+      modal:'add-custom-connector', connectorName:'YahMail', connectorUrl:endpoint
+    });
+    claude.href = link.href;
+    claude.onclick = () => {
+      status.textContent = '';
+      view.querySelector('#claude-steps').open = true;
+    };
+    view.querySelector('[data-open="chatgpt"]').onclick = async () => {
+      const steps = view.querySelector('#chatgpt-steps');
+      steps.open = true;
+      if (await copy(endpoint)) steps.querySelector('a').click();
+    };
   }
   if (info.passkey) return passkey();
   unlock();

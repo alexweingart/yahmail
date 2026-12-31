@@ -20,7 +20,7 @@ Choose **Read and write** (preselected) for search, read, mark, move, archive, d
 
 ## 3. Add your assistant
 
-Choose your assistant on the final screen. The button copies your server URL and opens the client in a new tab. If the tab stays closed, follow the link in the instructions.
+Choose your assistant on the final screen. ChatGPT opens with the server URL copied to your clipboard. **Add to Claude** opens a [prefilled connector form](https://claude.com/docs/connectors/building/directory-vs-custom#share-an-install-link). Check the server address and continue. If either shortcut fails, copy your URL and follow the manual steps below.
 
 - [ChatGPT Plugins](https://chatgpt.com/plugins) → Add → Add custom MCP server. Name it YahMail, paste the URL, choose OAuth and create the plugin.
 - [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR).
