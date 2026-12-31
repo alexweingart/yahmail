@@ -5,10 +5,12 @@ import { detectProvider } from './provider.js';
 export function install(view, info) {
   let viaVercel=false;
   let session = '', owner = '', email = '', timer;
-  const shell = (step, title, content) => {
+  let steps = [1, 2, 3];
+  const shell = (stage, title, content) => {
+    const step = steps.indexOf(stage) + 1;
     view.innerHTML = `<section class="card setup">
-      <div class="setup-track" aria-label="Step ${step} of 3">${[1,2,3].map(n => `<span class="${n <= step ? 'on':''}"></span>`).join('')}</div>
-      <small>PRIVATE SETUP &nbsp; / &nbsp; ${step} OF 3</small>
+      <div class="setup-track" aria-label="Step ${step} of ${steps.length}">${steps.map(n => `<span class="${n <= stage ? 'on':''}"></span>`).join('')}</div>
+      <small>PRIVATE SETUP &nbsp; / &nbsp; ${step} OF ${steps.length}</small>
       <h1>${title}</h1>${content}
       <p class="error" role="alert"></p>
     </section>`;
@@ -69,7 +71,9 @@ export function install(view, info) {
           const saved=sessionStorage.getItem(pending);
           sessionStorage.removeItem(pending);
           if (returning && saved && /^\d{13}\.[\w-]{86}$/.test(signature)) {
-            return proceed(await send({action:'resume',signature,verifier:saved}));
+            const state = await send({action:'resume',signature,verifier:saved});
+            steps = [2, 3];
+            return proceed(state);
           }
           if (!returning && !saved) {
             const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
