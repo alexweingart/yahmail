@@ -134,6 +134,10 @@ test('refresh keeps a fixed lifetime, logout revokes the cookie, and OAuth still
   const token=issue(record,'browser-setup',60);
   const cookie='other=value; __Host-yahmail-setup='+token;
   const begin={action:'begin'};
+  const display={action:'displayEmail'};
+  assert.deepEqual((await call(display,origin,cookie)).body,{email:'fixture@att.net'});
+  assert.deepEqual((await call(display)).body,{});
+  assert.equal((await call(display,'https://other.vercel.app',cookie)).code,403);
   const refreshed=await call(begin,origin,cookie);
   assert.equal(refreshed.cookie,undefined);
   assert.equal(refreshed.body.email,'fixture@att.net');
@@ -152,6 +156,7 @@ test('refresh keeps a fixed lifetime, logout revokes the cookie, and OAuth still
   assert.equal((await call({action:'logout'},'https://other.vercel.app',cookie)).code,403);
   const out=await call({action:'logout'},origin,cookie);
   assert.match(out.cookie,/Max-Age=0/);
+  assert.deepEqual((await call(display,origin,cookie)).body,{});
   assert.equal((await call(begin,origin,cookie)).body.email,undefined);
   assert.equal((await call({action:'connect',preferences:{}},origin,cookie)).code,403);
   assert.equal((await call({action:'logout'},origin,cookie)).code,200);

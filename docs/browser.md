@@ -16,6 +16,12 @@ Check that the domain matches your own Vercel production project. For automatic 
 
 **Connect inbox** checks the dedicated credential automatically by opening the Inbox read-only over TLS. It checks access without downloading messages. Your project keeps the provider credential and mailbox address encrypted in private Blob storage. The project generates its own encryption key in the same private store. Anyone with full store access or control of production code can recover the mail credential. This setup does not create a shared mailbox service.
 
+New browser approvals include every selectable mail folder by default, including Sent, Drafts, Spam and Trash. Select **Limit to Inbox** under **Privacy filters** to restrict searches, reads and actions on existing messages to the Inbox. Sending, saving drafts and moving messages to another folder still depend on the approved write permissions. Existing connections keep their original scope. Hosts can enforce the Inbox limit with `HIDE_NON_INBOX=block`.
+
+Search pages cover up to six folders at a time. Follow `nextCursor` until it is empty, or supply an exact folder name. Message IDs identify the folder as well as the message. Use them unchanged. Existing limits on writes to recent messages still apply.
+
+Access tokens last up to 30 minutes. Clients can refresh them during the 30-day authorization period. After that, reconnect and approve again. Older messages remain searchable.
+
 ### Refreshing and signing out
 
 On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. A saved mailbox reopens on the assistant connection screen. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires separate approval.
@@ -28,7 +34,7 @@ Choose your assistant on the final screen. ChatGPT opens with the server URL cop
 - [Claude plugins](https://claude.ai/plugins/yours) → New → Add custom connector. Paste the URL and select Continue. Use OAuth and Automatic registration (DCR), then select **Add**. If sign-in doesn’t open, select **YahMail → Connect**.
 - Other clients can use the copyable setup prompt or the [manual instructions](clients.md).
 
-Choose access on your private site for each connection. **Read and write** is preselected when requested and available. It permits the listed actions, which can include sending and moving messages to Trash. **Read only** limits the connection to the requested search and reading tools. Select either privacy filter to hide verification codes or financial messages. Both start unchecked. Disconnect and reconnect an assistant to change its permissions. Older installations retain their saved limits.
+Choose access on your private site for each connection. **Read and write** is preselected when requested and available. It permits the listed actions, which can include sending and moving messages to Trash. **Read only** limits the connection to the requested search and reading tools. Use the two content filters to hide verification codes or financial messages. Both start unchecked. Disconnect and reconnect an assistant to change its permissions. Older installations retain their saved limits.
 
 Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
 

@@ -21,6 +21,11 @@ export default async function setup(req,res) {
       if (!input || JSON.stringify(input).length > 32768) return reply(400,{error:'Invalid request.'});
       let record = await readOwner(env);
       const denied = () => reply(403,{error:'Verification failed or expired. Reload and use the original Vercel account or a saved passkey. For first setup, use the browser that started the deployment.'});
+      if (input.action === 'displayEmail') {
+        if (!record || !(await sessionTime(record,req,res))) return reply(200,{});
+        const box = await readBox({...env,installRoot:record.root});
+        return reply(200,{email:box?.user});
+      }
       if (input.action === 'begin' && input.request !== undefined) {
         if (!record || typeof input.request !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(input.request)) return denied();
         return reply(200,await authentication(env,record,'oauth:'+input.request));

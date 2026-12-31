@@ -11,10 +11,13 @@ for (const form of document.querySelectorAll('form')) {
     const controls = form.querySelectorAll('fieldset,button');
     for (const control of controls) control.disabled = true;
     const request = form.elements.request.value;
+    const controller = new AbortController();
+    const alert = form.querySelector('[role=alert]');
+    if (alert) alert.textContent = '';
     let popup;
     try {
-      if (button.dataset.login==='vercel') popup=beginLogin();
-      const result = await fetch('/api/setup',{method:'POST',redirect:'error',
+      if (button.dataset.login==='vercel') popup=beginLogin(()=>controller.abort());
+      const result = await fetch('/api/setup',{signal:controller.signal,method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'begin',request})});
       if (!result.ok) throw Error();
       const {optionsJSON,token,challenge} = await result.json();
@@ -25,10 +28,12 @@ for (const form of document.querySelectorAll('form')) {
       button.disabled = false;
       form.onsubmit = null;
       form.requestSubmit(button);
-    } catch {
+    } catch (error) {
       popup?.close();
       for (const control of controls) control.disabled = false;
-      form.querySelector('[role=alert]').textContent = 'Approval incomplete. Try again or restart Connect in your assistant.';
+      if (alert) alert.textContent = error.name === 'AbortError'
+        ? 'Sign-in cancelled. You can change your choices or try again.'
+        : 'Approval incomplete. Try again or restart Connect in your assistant.';
     }
   };
 }

@@ -177,10 +177,11 @@ test('two assistants keep independent choices through refresh and cannot swap ap
  const restricted = start(chat.redirect_uri,'mail.search offline_access');
  assert(!restricted.options.write00);
  assert.equal(restricted.options.read00.scope,'mail.search offline_access');
- assert.equal(Object.keys(chat.options).length,8);
+ assert.equal(Object.keys(chat.options).length,16);
  const request = chat.options.read10.request;
  for (const proof of [
    {request,owner:chat.options.read00.request},
+   {request,owner:chat.options.allread10.request},
    {request,owner:claude.options.read10.request},
    {request:chat.options.write10.request,owner:request,allowChanges:'yes'},
    {request:chat.options.write10.request,owner:chat.options.write10.request},
@@ -196,7 +197,8 @@ test('two assistants keep independent choices through refresh and cannot swap ap
    assert.equal(refresh.scope,t.scope);
    return api.access('Bearer '+refresh.access_token);
  }
- const [a,b] = await Promise.all([connect(chat,'read10'),connect(claude,'write01')]);
+ const [a,b] = await Promise.all([connect(chat,'read10'),connect(claude,'allwrite01')]);
+ assert.equal(a.env.ALL_FOLDERS,false);assert.equal(b.env.ALL_FOLDERS,true);
  assert.equal(modeFor(a.client,'send'),'off');
  assert.equal(modeFor(b.client,'send'),'allow');
  assert.deepEqual([a.env.HIDE_CODES,a.env.HIDE_FINANCIAL],['block','off']);
