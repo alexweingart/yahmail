@@ -1,3 +1,4 @@
+import { serveTheme } from './lib/theme.js';
 import admin from './api/admin.js';
 import { managed } from './lib/access.js';
 import { readFileSync } from 'node:fs';
@@ -46,6 +47,7 @@ if (
 createServer((req, res) => {
   if (req.headers.host !== '127.0.0.1:8787') return res.writeHead(403).end();
   for (const { key, value } of headers) res.setHeader(key, value);
+  if (req.method === 'GET' && serveTheme(req.url, res)) return;
   if (req.url === '/api/admin') return admin(req, res);
   if (req.method === 'GET' && assets.has(req.url)) {
     const [file, type] = assets.get(req.url);

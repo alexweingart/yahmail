@@ -7,3 +7,4 @@
 !api/*.js
 !lib/*.js
 !public/provider.js
+!public/theme/*

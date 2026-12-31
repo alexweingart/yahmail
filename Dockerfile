@@ -10,6 +10,7 @@ COPY package.json ./
 COPY api ./api
 COPY lib ./lib
 COPY public/provider.js ./public/provider.js
+COPY public/theme ./public/theme
 COPY hosting ./hosting
 ENV NODE_ENV=production AUTH_MODE=paired MAIL_MODE=demo YAHMAIL_DATA=/data YAHMAIL_BIND=0.0.0.0 PORT=8080
 EXPOSE 8080

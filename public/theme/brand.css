@@ -1,0 +1,61 @@
+@font-face {
+  font-family: DM;
+  src: url(dm.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Ink;
+  src: url(instrument-serif-latin-400-normal.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  --night: #160f24;
+  --paper: #faf7f1;
+  --lilac: #d5bbfc;
+  --line: #d9d2de;
+  --violet: #634192;
+  --muted: #564f60;
+  font: 16px/1.5 DM, sans-serif;
+  color: var(--night);
+  background: var(--paper);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  letter-spacing: -.05em;
+  font-weight: 700;
+}
+h1 {
+  font: 400 clamp(36px, 7vw, 46px)/1.06 Ink, 'Times New Roman', serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.setup, .approval {
+  width: 100%;
+  max-width: 580px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 38px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #160f2406;
+  overflow-wrap: anywhere;
+}
+.setup .primary, .approval button {
+  background: var(--night);
+  border: 1px solid var(--night);
+  color: var(--paper);
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 15px;
+  padding: 12px 15px;
+}
+.setup .primary:hover, .approval button:hover {
+  background: #39274f;
+  border-color: #39274f;
+}
+:focus-visible { outline: 3px solid #8660b8; outline-offset: 3px; }

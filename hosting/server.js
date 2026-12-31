@@ -1,3 +1,4 @@
+import { serveTheme } from '../lib/theme.js';
 import { createServer } from 'node:http';
 import { createPublicKey } from 'node:crypto';
 import { chownSync, mkdirSync, lstatSync } from 'node:fs';
@@ -78,6 +79,7 @@ const server = createServer(
       if (bootstrap) return res.writeHead(503).end();
       if ('https://' + req.headers.host !== env.PUBLIC_ORIGIN)
         return res.writeHead(403).end();
+      if (req.method === 'GET' && serveTheme(path, res)) return;
       const route = routes.get(path);
       if (!route) return res.writeHead(404).end();
       if (

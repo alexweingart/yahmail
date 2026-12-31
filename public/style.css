@@ -1,17 +1,6 @@
 * {
   box-sizing: border-box;
 }
-:root {
-  font:
-    15px/1.55 -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-  color: #241f38;
-  background: #f8f8fc;
-  --line: #e2e0eb;
-  --violet: #5737bf;
-}
 body,
 h1,
 h2,
@@ -55,10 +44,7 @@ footer,
   height: 75px;
 }
 .brand {
-  font-weight: 730;
-  font-size: 22px;
-  letter-spacing: -0.8px;
-  gap: 8px;
+  color: var(--night);
 }
 small,
 .pill,
@@ -68,8 +54,8 @@ small,
   display: inline-block;
   padding: 4px 9px;
   border-radius: 6px;
-  background: #eee9fe;
-  color: #5335ad;
+  background: #eee5f9;
+  color: #573777;
   letter-spacing: 0.2px;
 }
 .brand small {
@@ -79,12 +65,6 @@ small,
 main.wrap {
   flex: 1;
   margin: 55px auto 75px;
-}
-h1 {
-  font-size: clamp(28px, 4vw, 37px);
-  line-height: 1.18;
-  letter-spacing: -1.35px;
-  margin-bottom: 10px;
 }
 h2 {
   font-size: 23px;
@@ -96,7 +76,7 @@ h3 {
 p,
 .sub,
 footer {
-  color: #68657a;
+  color: var(--muted);
 }
 .sub,
 footer {
@@ -234,7 +214,7 @@ textarea {
   padding: 10px 0 14px;
   background: transparent;
   border-bottom: 3px solid transparent;
-  color: #68657a;
+  color: var(--muted);
   white-space: nowrap;
 }
 .tabs .current {
@@ -356,7 +336,7 @@ code {
 }
 #session {
   font-size: 13px;
-  color: #68657a;
+  color: var(--muted);
 }
 @media (max-width: 720px) {
   .welcome {
@@ -470,8 +450,10 @@ code {
   }
 }
 
-.setup { max-width: 560px; margin: 4vh auto; padding: clamp(22px, 5vw, 42px); overflow-wrap:anywhere; }
-.setup h1 { margin: 12px 0; font-size: clamp(25px,4vw,32px); line-height:1.2; }
+main.wrap:has(.setup) { margin: clamp(20px,5vh,52px) auto; }
+.setup h1 { margin: 16px 0 12px; }
+.setup small { letter-spacing: .1em; border-radius: 20px; }
+.setup .sub { font-size: 15px; }
 .setup p, .setup form, .setup details { margin: 16px 0; }
 .setup summary { cursor:pointer; font-weight:650; }
 .setup li { margin:10px 0; }
@@ -479,7 +461,7 @@ code {
 .setup code { flex:1; min-width:150px; white-space:normal; }
 .setup form button.primary { margin-top:18px; width:100%; }
 .setup-track { display:flex; gap:6px; margin-bottom:22px; }
-.setup-track span { height:4px; flex:1; background:#e8e4f1; border-radius:4px; }
+.setup-track span { height:4px; flex:1; background:var(--line); border-radius:4px; }
 .setup-track .on { background:var(--violet); }
 
 .setup fieldset { border: 0; padding: 0; margin: 18px 0; min-width: 0; }
@@ -487,16 +469,16 @@ code {
 .setup fieldset label { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; }
 .setup fieldset .sub { margin: 3px 0 10px 26px; }
 .setup input:is([type=checkbox],[type=radio]) { width: 17px; height: 17px; margin: 2px 0; padding: 0; flex-shrink: 0; accent-color: var(--violet); }
-.setup .assistants details { border-top:1px solid #e8e4f1; margin:0; }
+.setup .assistants details { border-top:1px solid var(--line); margin:0; }
 .setup .assistants summary { padding:15px 0; }
 .setup .assistants .primary { width:100%; }
 .setup .assistants ol { padding-left:22px; }
-.setup #prompt { width:100%; resize:none; overflow-y:auto; margin-bottom:8px; font:inherit; font-size:14px; line-height:1.5; }
+.setup #prompt { width:100%; resize:none; overflow-y:auto; margin-bottom:8px; font:inherit; font-size:15px; line-height:1.5; }
 .setup #copy-status { color:var(--violet); font-size:14px; }
 
 .setup .client-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:10px; margin:0 0 16px; }
-.setup .client-actions :is(button, a) { padding:12px 6px; }
-.setup .client-actions a.primary { display:grid; place-items:center; text-decoration:none; text-align:center; border-radius:9px; font-size:14px; font-weight:570; line-height:1.4; color:white; }
+.setup .client-actions :is(button, a) { padding:12px 6px; font-size:14px; }
+.setup .client-actions a.primary { display:grid; place-items:center; text-decoration:none; text-align:center; line-height:1.4; }
 .setup .assistants ol { margin-top:0; }
-.setup .signout { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #e8e4f1; padding-top:12px; margin-top:20px; font-size:13px; color:#635f79; }
+.setup .signout { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:12px; margin-top:20px; font-size:13px; color:#635f79; }
 .setup .signout button { white-space:nowrap; }
