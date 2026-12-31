@@ -38,9 +38,9 @@ export function beginLogin(onCancel) {
   window.addEventListener('message',receive);
   return {
     close:()=>finish(),
-    login:(challenge,install)=>new Promise((yes,no)=>{
+    login:(challenge,install,deployment)=>new Promise((yes,no)=>{
       if (done) return no(cancelled);
-      resolve=yes;reject=no;params={challenge,install};start();
+      resolve=yes;reject=no;params={challenge,install,deployment};start();
     }),
   };
 }

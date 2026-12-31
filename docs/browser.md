@@ -24,7 +24,7 @@ Access tokens last up to 30 minutes. Clients can refresh them during the 30-day 
 
 ### Refreshing and signing out
 
-On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. A saved mailbox reopens on the assistant connection screen. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires separate approval.
+On Vercel, browser setup with Vercel sign-in or a passkey keeps you signed in on that browser for 24 hours. Refreshing does not extend this period. Unsaved fields clear on refresh. A saved mailbox reopens on the assistant connection screen. Use **Sign out** on a shared device. This ends the YahMail browser session without signing you out of Vercel, erasing mailbox settings or disconnecting assistants. Each new connection still requires an explicit Allow click. A current Vercel session lets you finish on that screen. After it expires, a recognized deployment opens Vercel sign-in directly. A new browser or unknown deployment asks you to confirm the domain before signing in. Passkey-only installations still require your passkey.
 
 ## 3. Add your assistant
 

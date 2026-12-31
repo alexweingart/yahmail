@@ -78,6 +78,7 @@ test('only the initiating browser can enroll once, and approval is origin, purpo
   assert.ok(!valid(record,'setup',token));
   assert.equal((await call({action:'connect',session:token,preferences:{}})).code,403);
   assert.equal((await call({action:'begin'},origin,cookie)).body.ready,false);
+  assert.equal((await call({action:'begin',request:b64(randomBytes(32)),useSession:true},origin,cookie)).code,401);
   const begin=(await call({action:'begin'})).body;
   assert.equal((await call(assertion(begin,1))).code,403);
   assert.equal((await call(assertion(begin,5,'https://other.vercel.app'))).code,403);
@@ -145,6 +146,22 @@ test('refresh keeps a fixed lifetime, logout revokes the cookie, and OAuth still
   assert.ok(refreshed.body.remaining>0 && refreshed.body.remaining<=60000);
   assert.ok(!JSON.stringify(refreshed.body).includes('fictional-only'));
   const request=b64(randomBytes(32));
+  const choice={...begin,request,useSession:true};
+  const consent=await call(choice,origin,cookie);
+  assert.equal(consent.code,200);
+  assert.deepEqual(Object.keys(consent.body),['consent']);
+  const proof=JSON.stringify(consent.body);
+  const validate=async (currentCookie,selected=request,from=origin)=>{
+    const live=await runtime({method:'POST',headers:{cookie:currentCookie,host,origin:from}},local);
+    return live.browserApproval(proof,selected);
+  };
+  assert.equal(await validate(cookie),true);
+  assert.equal(await validate(cookie,b64(randomBytes(32))),false);
+  assert.equal(await validate(cookie,request,'https://other.vercel.app'),false);
+  assert.equal(await validate('__Host-yahmail-setup='+issue(record,'browser-setup',60)),false);
+  assert.equal(await validate(''),false);
+  assert.equal((await call(choice)).code,401);
+  assert.equal((await call(choice,'https://other.vercel.app',cookie)).code,403);
   const approval=await call({...begin,request},origin,cookie);
   assert.ok(valid(record,'oauth:'+request,approval.body.token));
   assert.equal(approval.body.email,undefined);
@@ -156,6 +173,8 @@ test('refresh keeps a fixed lifetime, logout revokes the cookie, and OAuth still
   assert.equal((await call({action:'logout'},'https://other.vercel.app',cookie)).code,403);
   const out=await call({action:'logout'},origin,cookie);
   assert.match(out.cookie,/Max-Age=0/);
+  assert.equal(await validate(cookie),false);
+  assert.equal((await call(choice,origin,cookie)).code,401);
   assert.deepEqual((await call(display,origin,cookie)).body,{});
   assert.equal((await call(begin,origin,cookie)).body.email,undefined);
   assert.equal((await call({action:'connect',preferences:{}},origin,cookie)).code,403);

@@ -1,6 +1,6 @@
 import { browserOrigin, matchesOwner, readBox, saveBox, mailbox } from '../lib/browser.js';
 import { resumeEnrollment, readOwner, registration, enroll, authentication, authenticate } from '../lib/passkey.js';
-import { startSession, sessionTime } from '../lib/setup-session.js';
+import { startSession, sessionTime, issueConsent } from '../lib/setup-session.js';
 import { verifyInbox } from '../lib/mail.js';
 
 export default async function setup(req,res) {
@@ -28,7 +28,12 @@ export default async function setup(req,res) {
       }
       if (input.action === 'begin' && input.request !== undefined) {
         if (!record || typeof input.request !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(input.request)) return denied();
-        return reply(200,await authentication(env,record,'oauth:'+input.request));
+        if (input.useSession === true) {
+          const consent=await issueConsent(record,req,input.request);
+          return consent ? reply(200,{consent}) : reply(401,{error:'Sign in again.'});
+        }
+        return reply(200,{...await authentication(env,record,'oauth:'+input.request),
+          deployment:record.vercel ? env.YAHMAIL_INSTALL_PUBLIC.split('.')[0] : undefined});
       }
       if (input.action === 'begin' && !record) return reply(200,await registration(env));
       if (input.action === 'logout' && record) {
@@ -45,7 +50,7 @@ export default async function setup(req,res) {
         remaining=startSession(record,res);
       } else if (record && ['begin','connect'].includes(input.action)) {
         remaining=await sessionTime(record,req,res);
-        if (!remaining && input.action === 'begin') return reply(200,await authentication(env,record,'setup'));
+        if (!remaining && input.action === 'begin') return reply(200,{...await authentication(env,record,'setup'),deployment:record.vercel ? env.YAHMAIL_INSTALL_PUBLIC.split('.')[0] : undefined});
         if (!remaining || (input.action === 'connect' && !input.preferences && input.permissions !== 'per-connection')) return denied();
       } else return denied();
       state={remaining,vercel:!!record.vercel};

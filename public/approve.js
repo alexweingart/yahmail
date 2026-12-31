@@ -16,13 +16,22 @@ for (const form of document.querySelectorAll('form')) {
     if (alert) alert.textContent = '';
     let popup;
     try {
-      if (button.dataset.login==='vercel') popup=beginLogin(()=>controller.abort());
+      const useSession = button.dataset.login==='vercel' && form.dataset.session==='active';
+      if (button.dataset.login==='vercel' && !useSession) popup=beginLogin(()=>controller.abort());
       const result = await fetch('/api/setup',{signal:controller.signal,method:'POST',redirect:'error',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'begin',request})});
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'begin',request,useSession})});
+      if (useSession && result.status===401) {
+        delete form.dataset.session;
+        form.querySelector('[data-login-hint]').hidden=false;
+        document.getElementById('account').hidden=true;
+        throw new DOMException('Session expired','InvalidStateError');
+      }
       if (!result.ok) throw Error();
-      const {optionsJSON,token,challenge} = await result.json();
-      const proof = popup ? await popup.login(challenge) : {response:await startAuthentication({optionsJSON})};
-      if (!form.reportValidity()) throw Error();
+      const {optionsJSON,token,challenge,consent,deployment} = await result.json();
+      if (useSession && !consent) throw Error();
+      const proof = useSession ? {consent} : popup ? await popup.login(challenge,undefined,deployment)
+        : {response:await startAuthentication({optionsJSON})};
+      if (!form.reportValidity() || form.elements.request.value!==request) throw Error();
       form.elements.owner.value = JSON.stringify({token,...proof});
       // Native submission includes the selected button's consent value.
       button.disabled = false;
@@ -31,7 +40,9 @@ for (const form of document.querySelectorAll('form')) {
     } catch (error) {
       popup?.close();
       for (const control of controls) control.disabled = false;
-      if (alert) alert.textContent = error.name === 'AbortError'
+      if (alert) alert.textContent = error.name === 'InvalidStateError'
+        ? 'Your session expired. Click Allow again to sign in with Vercel.'
+        : error.name === 'AbortError'
         ? 'Sign-in cancelled. You can change your choices or try again.'
         : 'Approval incomplete. Try again or restart Connect in your assistant.';
     }
