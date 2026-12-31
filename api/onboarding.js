@@ -6,7 +6,7 @@ const mimeType = 'text/html;profile=mcp-app';
 
 // Deliberately isolated from the authenticated mail endpoint. No storage,
 // credential entry, mailbox identity or mailbox tools on this transport.
-export function onboarding(origin, options = {}) {
+export function onboarding(origin) {
   if (
     !/^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/.test(origin) ||
     new URL(origin).origin !== origin
@@ -20,13 +20,7 @@ export function onboarding(origin, options = {}) {
         uri,
         mimeType,
         text: readFileSync(new URL('../lib/card.html', import.meta.url), 'utf8')
-          .replaceAll('SERVER_ORIGIN', origin)
-          .replace('ACCESS_MODE', options.write ? 'write' : 'read')
-          .replace('LOCK_CODES', options.codes ? 'checked disabled' : '')
-          .replace(
-            'LOCK_FINANCIAL',
-            options.financial ? 'checked disabled' : '',
-          ),
+          .replaceAll('SERVER_ORIGIN', origin),
         _meta: {
           ui: {
             csp: {
@@ -45,7 +39,7 @@ export function onboarding(origin, options = {}) {
     {
       title: 'Set up YahMail',
       description:
-        'Choose mailbox permissions and privacy filters. Never provide credentials here. Finish in the private browser form.',
+        'Connect your inbox on your private site. Never provide credentials here. Finish in the private browser form.',
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -57,7 +51,7 @@ export function onboarding(origin, options = {}) {
       content: [
         {
           type: 'text',
-          text: 'Select your preferences, then open the secure form in your regular browser. If the card is unavailable, use the private setup file. Never enter a key in chat.',
+          text: 'Open the secure form in your regular browser. If the card is unavailable, use the private setup file. Never enter a key in chat.',
         },
       ],
       _meta: { ui },
@@ -79,11 +73,7 @@ export default async function handler(req, res) {
     return res.writeHead(403).end();
   if (Number(req.headers['content-length']) > 16384)
     return res.writeHead(413).end();
-  const server = onboarding(env.PUBLIC_ORIGIN, {
-    write: env.PAIR_ACTIONS === 'native',
-    codes: env.HIDE_CODES === 'block',
-    financial: env.HIDE_FINANCIAL === 'block',
-  });
+  const server = onboarding(env.PUBLIC_ORIGIN);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

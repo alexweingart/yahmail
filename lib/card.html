@@ -15,30 +15,17 @@ p{margin:8px 0 12px}
 button{width:100%;border-radius:12px;background:#6031ba;border:0;color:white;padding:13px;font:inherit;font-weight:600;cursor:pointer}
 a{color:inherit}
 </style></head>
-<body data-access="ACCESS_MODE">
+<body>
 <header><span>✉</span>Connect YahMail</header>
 <small>SERVER_ORIGIN</small>
-<fieldset><legend>Inbox access</legend>
-<label id="full"><input type="radio" name="scope" value="write" checked><span><b>Read and write</b><small>Search, read, mark, move, archive, draft, send, reply and move to Trash.</small></span></label>
-<label><input type="radio" name="scope" id="read" value="read">Read only</label></fieldset>
-<fieldset><legend>Privacy filters</legend>
-<label><input type="checkbox" id="codes" LOCK_CODES>Hide verification codes</label>
-<label><input type="checkbox" id="financial" LOCK_FINANCIAL>Hide financial messages</label></fieldset>
-<p id="notice" aria-live="polite"></p>
+<p>Choose permissions when you connect each assistant.</p>
 <button id="continue">Continue to secure key entry ↗</button>
 <p>Open your private setup file in this browser first. Enter your key only on your server. Choose “Help me get a key” there for instructions.</p>
 <p id="fallback" hidden><a target="_blank" rel="noopener noreferrer">Open the private form ↗</a></p>
 <script>
 const get=id=>document.getElementById(id);
-if(document.body.dataset.access==='read'){get('full').hidden=true;get('read').checked=true}
-function update(){
-const url=new URL('SERVER_ORIGIN/api/setup');
-url.hash=new URLSearchParams({access:get('read').checked?'read':'write',codes:Number(get('codes').checked),financial:Number(get('financial').checked)});
-get('fallback').querySelector('a').href=url.href;
-get('notice').textContent=get('codes').checked&&get('financial').checked?'Filters can miss sensitive messages.':'Unchecked categories can be shared with your assistant.';
-return url.href;
-}
-document.onchange=update;update();
+const url=new URL('SERVER_ORIGIN/api/setup').href;
+get('fallback').querySelector('a').href=url;
 let ready=false,seq=2;
 const post=msg=>parent.postMessage({jsonrpc:'2.0',...msg},'*');
 if(window.parent!==window){
@@ -54,7 +41,7 @@ if(window.parent!==window){
  post({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'YahMail Setup',version:'1.0.0'},appCapabilities:{}}});
 }
 get('continue').onclick=()=>{
- const url=update();
+
  if(ready)post({id:++seq,method:'ui/open-link',params:{url}});
  else if(window.openai?.openExternal)window.openai.openExternal({href:url});
  else get('fallback').hidden=false;

@@ -69,7 +69,7 @@ const routes = new Map([
 if (env.BROWSER_SETUP) {
   routes.set('/api/setup', setup);
   routes.set('/api/onboarding', onboarding);
-  for (const file of ['owner.js', 'owner.css']) {
+  for (const file of ['owner.js', 'choices.js', 'owner.css']) {
     const contents = readFileSync(
       new URL('../public/' + file, import.meta.url),
     );

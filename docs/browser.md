@@ -2,9 +2,9 @@
 
 Use this guide for a fresh, single-owner deployment. A setup assistant with local file and hosting access can prepare the server and open the private setup file. A chat with no such tools can guide you, but a trusted operator still has to provision the host. Never send a mail key, signing key, setup file or approval request through chat. The public YahMail website hosts instructions only.
 
-## Choose your permissions
+## What each assistant can do
 
-Confirm the email address, provider and assistant. Review [provider restrictions](hosting.md#yahoo-developer-access), [privacy](../PRIVACY.md) and [permissions](consent.md) before retrieving mail. AT&T’s key guide explains authentication. It does not establish permission to send mail data to an AI provider. Continue only if permitted.
+After connecting the inbox, choose access separately on each assistant’s approval screen. Your host can require read-only access or enforce either filter. Review [provider restrictions](hosting.md#yahoo-developer-access), [privacy](../PRIVACY.md) and [permissions](consent.md) before retrieving mail. AT&T’s key guide explains authentication. It does not establish permission to send mail data to an AI provider. Continue only if permitted.
 
 - **Read and write** is the suggested choice when you want to organize and send mail. It allows search, read, mark, move, archive, draft, send, reply and Trash. Actions can execute immediately. Check confirmation settings in your assistant.
 - **Read only** allows search and reading. The underlying mail key still has wider access. Both options use the Inbox. Privacy filters start unchecked. This allows verification codes and financial messages to reach the assistant. Select either filter to block matching messages. Filters can miss sensitive content and do not control outgoing mail.
@@ -41,14 +41,14 @@ PAIR_ACTIONS=native
 
 If your client supports interactive MCP apps, add your own `https://YOUR-HOST/api/onboarding` as a separate setup connector without authentication. Ask to open YahMail setup. This endpoint has one public tool, `yahmail_setup`. It cannot access the Inbox, save settings or collect keys. You can skip this connector and use the private form directly.
 
-Open the private file in your regular browser first. Choose access and privacy in the card and continue in the same browser. Only preference flags travel in the link fragment. Review them on your private server. A host that sets either HIDE variable to block enforces that filter. Existing enrollments retain their choices. If the client opens a separate browser profile, return to the original form and choose preferences there.
+Open the private file in your regular browser first. The card links to the private inbox form. If your client opens a different browser profile, return to the original browser. Existing enrollments retain their saved limits.
 
 ## Finish in your browser
 
 1. Verify the domain in the private file and choose **Continue to private setup**. The file expires after 24 hours. The browser session lasts 30 minutes. Reopen the file if the session expires before saving.
-2. Review the account, permissions and privacy filters. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Create your passkey and connect. The server opens the Inbox read-only without fetching messages or testing sends.
-3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins, select + and add a custom MCP server. In Claude, open Customize → Connectors → Add → Custom → Web. Choose OAuth and automatic client registration. See [other compatible clients](clients.md) for local apps and hosted callbacks. Each service requires custom MCP access and its own approval.
-4. Create a passkey on your production site when you connect the Inbox. Keep it available for future approvals. Older browser-key installations still need the original browser profile. Approve only your own request after reviewing the domain, client and listed permissions. Check the app's confirmation settings. For a first check, ask for the subject of a familiar message. Do not send or change mail as a test without explicit approval.
+2. Check the email address. Use **Help me get a key** for instructions or enter a dedicated key directly. Use a [secure mail key for AT&T](https://www.att.com/acctmgmt/myprofile/overview?flow=settings) or [app password for Yahoo](https://login.yahoo.com/account/security). Never use your regular password. Create your passkey and connect. The server opens the Inbox read-only without fetching messages or testing sends.
+3. Delete the private setup file after success. Copy the server address. In ChatGPT, open Plugins → Add → Add custom MCP server. In Claude, open Your plugins → New → Add custom connector. Choose OAuth and automatic client registration. See [other compatible clients](clients.md) for local apps and hosted callbacks. Each service requires custom MCP access and its own approval.
+4. Open YahMail → Connect if the approval screen didn’t open automatically. Check the assistant name, choose access and privacy filters, then confirm with your passkey. To change these choices, disconnect that assistant and reconnect. Older browser-key installations still need the original browser profile. Approve only your own request after reviewing the domain, client and listed permissions. Check the app's confirmation settings. For a first check, ask for the subject of a familiar message. Do not send or change mail as a test without explicit approval.
 
 ## Recovery and storage
 

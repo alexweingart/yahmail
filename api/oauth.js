@@ -1,3 +1,4 @@
+import { approvalPage } from '../lib/approval-page.js';
 import { clientTitles, clientNotice } from '../lib/clients.js';
 import { ownerEnv } from '../lib/browser-owner.js';
 import { paired } from '../lib/pair.js';
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
       // A previously registered client may still ask for its original scopes.
       // The optional owner choice needs an independent signature and POST.
       const extra =
-        name === 'chatgpt' &&
+        !config.connectionChoices && name === 'chatgpt' &&
         !actions.length &&
         scope.split(' ').includes('mail.search') &&
         scope.split(' ').includes('mail.read') &&
@@ -69,6 +70,7 @@ export default async function handler(req, res) {
           (extra ? 600 : 0) +
           attrs,
       ]);
+      if (config.connectionChoices) return approvalPage(res, config, {name,scope,label,id}, request.redirect_uri);
       if (env.BROWSER_SETUP) {
         res.setHeader(
           'Content-Security-Policy',
@@ -112,7 +114,13 @@ export default async function handler(req, res) {
         .find((s) => s.startsWith(selected + '='))
         ?.slice(selected.length + 1);
       if (!ticket) return send({ error: 'missing_session' }, 400);
-      const location = await oauth.finish(ticket);
+      let proof;
+      if (config.connectionChoices) {
+        if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') throw Error();
+        proof = typeof req.body === 'string' || Buffer.isBuffer(req.body)
+          ? params(new URLSearchParams(req.body.toString())) : req.body;
+      }
+      const location = await oauth.finish(ticket,proof);
       return res
         .writeHead(303, {
           Location: location,

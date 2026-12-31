@@ -44,3 +44,34 @@ test('guided passkeys require the setup cookie, correct origin, user verificatio
   await assert.rejects(approvePasskey(origin,credential,optionsJSON.challenge,assertion({optionsJSON},1).response));
   await assert.rejects(approvePasskey(origin,credential,optionsJSON.challenge,assertion({optionsJSON},5,'https://other.example.org').response));
 });
+
+test('guided passkey approval covers the exact access and filter selection',async()=>{
+  const {paired}=await import('../lib/pair.js');
+  const {choices}=await import('../lib/connection.js');
+  const token=b64(randomBytes(32));
+  const {challenge}=await optionsFor({PUBLIC_ORIGIN:origin},token);
+  const ownerPasskey=await register({PUBLIC_ORIGIN:origin},token,makeRegistration(challenge).response);
+  const env={PUBLIC_ORIGIN:origin,AUTH_MODE:'paired',MAIL_MODE:'att',MAIL_USER:'test@att.net',
+    MAIL_KEY:'test',MAIL_FOLDER:'INBOX',HIDE_CODES:'off',HIDE_FINANCIAL:'off',
+    PAIR_SECRET:'b'.repeat(64),PAIR_PUBLIC_KEY:'fixture',PAIR_ACTIONS:'native',PAIR_ACTION_KEY:'fixture',
+    ownerPasskey,connectionChoices:true};
+  const db=new Set();
+  const api=paired(env,db);
+  const redirect_uri='https://claude.ai/api/mcp/auth_callback';
+  const {client_id}=api.register({redirect_uris:[redirect_uri]});
+  const code_verifier=b64(randomBytes(32));
+  const p=api.start({client_id,redirect_uri,state:'test',code_challenge:b64(hash(code_verifier)),
+    code_challenge_method:'S256',response_type:'code'});
+  const options=choices(env,p.id,p.scope);
+  const request=options.read01.request;
+  const signature=assertion({optionsJSON:{challenge:request}}).response;
+  await api.approve({id:request,name:p.name,signature});
+  await assert.rejects(api.finish(p.ticket,{request:options.write01.request}));
+  await assert.rejects(api.finish(p.ticket,{request:options.read00.request}));
+  const code=new URL(await api.finish(p.ticket,{request})).searchParams.get('code');
+  const t=await api.token({client_id,code_verifier,code,redirect_uri,grant_type:'authorization_code'});
+  const session=await api.access('Bearer '+t.access_token);
+  assert(!session.client.scopes.includes('mail.send'));
+  assert.equal(session.env.HIDE_FINANCIAL,'block');
+  assert.equal(session.env.HIDE_CODES,'off');
+});

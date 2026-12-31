@@ -69,19 +69,7 @@ export default async function setup(req, res) {
             .replaceAll('<', '&lt;')
             .replaceAll('"', '&quot;'),
         )
-        .replace('OWNER_MODE', env.MAIL_MODE)
-        .replace(
-          'CODES_LOCK',
-          env.HIDE_CODES === 'block' ? 'checked disabled' : '',
-        )
-        .replace(
-          'FINANCE_LOCK',
-          env.HIDE_FINANCIAL === 'block' ? 'checked disabled' : '',
-        )
-        .replace(
-          'OWNER_ACCESS',
-          env.PAIR_ACTIONS === 'native' ? 'write' : 'read',
-        );
+        .replace('OWNER_MODE', env.MAIL_MODE);
       return res
         .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         .end(html);

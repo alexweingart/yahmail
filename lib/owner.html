@@ -5,34 +5,15 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Connect your Inbox · YahMail</title>
     <link rel="stylesheet" href="/owner.css" />
-    <script defer src="/owner.js"></script>
+    <script defer src="/owner.js?v=3"></script>
   </head>
-  <body data-mode="OWNER_MODE" data-access="OWNER_ACCESS">
+  <body data-mode="OWNER_MODE">
     <main>
       <header><span>✉</span> YahMail</header>
       <section id="setup">
         <small>01 &nbsp; / &nbsp; 02 &nbsp; · &nbsp; MAILBOX</small>
         <h1>Connect your Inbox</h1>
         <p class="address">OWNER_ADDRESS</p>
-        <fieldset>
-          <legend>What can your assistant do?</legend>
-          <label id="full"
-            ><input type="radio" name="scope" value="write" checked /><span
-              ><b>Read and write</b>Search, read, mark, move, archive, draft,
-              send, reply and move to Trash. Actions can run immediately.</span
-            ></label
-          >
-          <label
-            ><input id="limited" type="radio" name="scope" value="read" /><span
-              ><b>Read only</b>Search and read messages.</span
-            ></label
-          >
-        </fieldset>
-        <fieldset>
-        <legend>Privacy filters</legend>
-        <label><input id="codes" type="checkbox" CODES_LOCK>Hide verification codes</label>
-        <label><input id="financial" type="checkbox" FINANCE_LOCK>Hide financial messages</label>
-        </fieldset>
         <div class="keyhead"><h2 id="credential">Dedicated mail key</h2>
         <button id="help" type="button" aria-expanded="true" aria-controls="instructions">Help me get a key</button></div>
         <div id="instructions"><p>Open <a id="provider" target="_blank" rel="noreferrer noopener">account settings ↗</a>. <span id="guide"></span></p></div>
@@ -41,7 +22,7 @@
       </section>
       <section id="ready" hidden>
         <small>02 &nbsp; / &nbsp; 02 &nbsp; · &nbsp; ASSISTANT</small>
-        <h1>Inbox verified</h1>
+        <h1>Connect your assistant</h1>
         <p id="verified"></p>
         <p>
           Use your saved passkey to approve each connection on this domain.
@@ -51,20 +32,20 @@
         <h2>ChatGPT</h2>
         <p>
           Open
-          <a href="https://chatgpt.com/" target="_blank" rel="noreferrer"
+          <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer"
             >ChatGPT ↗</a
           >
-          and choose Plugins → + → Add custom MCP server.
+          and choose Add → Add custom MCP server. After creating the plugin, open YahMail → Connect.
         </p>
         <h2>Other MCP clients</h2>
         <p>Choose Streamable HTTP and automatic OAuth registration. For a local app, check the return address on this computer. <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noreferrer">Client requirements ↗</a></p>
         <h2>Claude</h2>
         <p>
           Open
-          <a href="https://claude.ai/" target="_blank" rel="noreferrer"
+          <a href="https://claude.ai/plugins/yours" target="_blank" rel="noreferrer"
             >Claude ↗</a
           >
-          and choose Customize → Connectors → Add → Custom → Web.
+          and choose New → Add custom connector. If sign-in doesn’t open after adding it, choose YahMail → Connect.
         </p>
         <p>
           Name it YahMail. Paste the address, choose OAuth with automatic

@@ -29,10 +29,6 @@ function status(text) {
 }
 if (el('setup')) {
   const att = document.body.dataset.mode === 'att';
-  if (document.body.dataset.access !== 'write') {
-    el('full').hidden = true;
-    el('limited').checked = true;
-  }
   el('credential').textContent = att
     ? 'AT&T secure mail key'
     : 'Yahoo app password';
@@ -43,10 +39,6 @@ if (el('setup')) {
   el('guide').textContent = att
     ? 'Under Email account, check your address. Select Add a secure mail key, name it YahMail and choose Create. Copy the key and return here.'
     : 'Check your Yahoo address. If redirected to AT&T, open the Yahoo link in a private window and sign in with your Yahoo address. Choose External connections → Create app password. Name it YahMail and copy the password. If Yahoo does not offer one, stop here.';
-  const choices = new URLSearchParams(location.hash.slice(1));
-  if (choices.get('access') === 'read') el('limited').checked = true;
-  for (const id of ['codes', 'financial'])
-    if (choices.get(id) === '1') el(id).checked = true;
   el('help').onclick = () => {
     el('instructions').hidden = !el('instructions').hidden;
     el('help').setAttribute(
@@ -62,11 +54,6 @@ if (el('setup')) {
       return status(
         'Check that you copied the complete 16-character mail key.',
       );
-    const privacy = {
-      codes: el('codes').checked,
-      financial: el('financial').checked,
-    };
-    const access = document.querySelector('[name=scope]:checked').value;
     input.value = '';
     el('save').disabled = true;
     document
@@ -90,8 +77,7 @@ if (el('setup')) {
         body: JSON.stringify({
           password,
           registration:registration.toJSON(),
-          access,
-          privacy,
+          access:'per-connection',
           consent: true,
         }),
         redirect: 'error',
@@ -109,10 +95,7 @@ if (el('setup')) {
       }
       el('setup').hidden = true;
       el('ready').hidden = false;
-      el('verified').textContent =
-        access === 'write'
-          ? 'Read and write enabled.'
-          : 'Read-only access enabled.';
+      el('verified').textContent = 'Choose access and privacy filters when you approve each assistant.';
       el('endpoint').textContent = location.origin + '/mcp';
       el('copy').onclick = async () => {
         try {
@@ -138,12 +121,14 @@ if (el('setup')) {
 } else {
   for (const form of document.querySelectorAll('form[data-id]')) {
     const button = form.querySelector('button');
-    button.disabled = false;
+    if (form.dataset.choices) import('./choices.js').then(({bindChoices}) => bindChoices(form));
+    else button.disabled = false;
     form.onsubmit = async (event) => {
       event.preventDefault();
-      document.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      document.querySelectorAll('button,fieldset').forEach((b) => (b.disabled = true));
       try {
-        const { id, name, key } = form.dataset;
+        const { name, key } = form.dataset;
+        const id = form.dataset.choices ? form.elements.request.value : form.dataset.id;
         let signature;
         if (form.dataset.passkey) {
           const assertion = await navigator.credentials.get({

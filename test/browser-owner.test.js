@@ -176,3 +176,20 @@ test('setup MCP offers only the card and exposes no credential or mailbox tools'
     await server.close();
   }
 });
+
+test('per-connection passkey setup preserves the host access ceiling and mandatory filters', async () => {
+  const { choices } = await import('../lib/connection.js');
+  const dir = mkdtempSync(join(tmpdir(),'ym-choices-'));
+  const db = openStorage(dir);
+  try {
+    const config = {...env,PAIR_ACTIONS:'',HIDE_FINANCIAL:'off'};
+    const passkey = {id:'fake',publicKey:'fixture',counter:0};
+    const values = {password:data.password,access:'per-connection',consent:true,passkey};
+    assert.equal(await enroll(config,token,values,async()=>{},db.get,db.put),201);
+    const live = await ownerEnv(config,db.get);
+    assert.equal(live.connectionChoices,true);
+    const scope = paired(live).discovery.scopes_supported.join(' ');
+    assert(!scope.includes('mail.send'));
+    assert.deepEqual(Object.keys(choices(live,'test',scope)),['read10','read11']);
+  } finally {db.close();rmSync(dir,{recursive:true,force:true});}
+});
