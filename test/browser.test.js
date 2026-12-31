@@ -204,3 +204,50 @@ test('two assistants keep independent choices through refresh and cannot swap ap
  assert.deepEqual([a.env.HIDE_CODES,a.env.HIDE_FINANCIAL],['block','off']);
  assert.deepEqual([b.env.HIDE_CODES,b.env.HIDE_FINANCIAL],['off','block']);
 });
+
+test('only new per-connection approvals renew for 30 days after each refresh', async t => {
+  const config = {...env,YAHMAIL_OWNER_KEY:randomBytes(32).toString('hex')};
+  await saveBox(config,mailbox({email:'sample@att.net',key:'test-only-key',permissions:'per-connection'}));
+  const live = await runtime({headers},config);
+  const {choices} = await import('../lib/connection.js');
+  const start = Date.now();
+  let day = 0;
+  t.mock.method(Date,'now',()=>start + day * 86400000);
+  const redirect_uri = 'https://claude.ai/api/mcp/auth_callback';
+  async function connect(connectionChoices) {
+    const api = paired({...live,connectionChoices,browserApproval:(proof,id)=>proof === id});
+    const {client_id} = api.register({redirect_uris:[redirect_uri]});
+    const code_verifier = randomBytes(32).toString('base64url');
+    const params = {client_id,redirect_uri,state:'fixture',response_type:'code',
+      code_challenge_method:'S256',code_challenge:createHash('sha256').update(code_verifier).digest('base64url')};
+    const pending = api.start(params);
+    const request = connectionChoices ? choices(live,pending.id,pending.scope).read10.request : pending.id;
+    const code = new URL(await api.finish(pending.ticket,{owner:request,request,allowChanges:'yes'})).searchParams.get('code');
+    const tokens = await api.token({client_id,redirect_uri,code_verifier,code,grant_type:'authorization_code'});
+    return {api,params,tokens,refresh:({refresh_token})=>api.token({client_id,refresh_token,grant_type:'refresh_token'})};
+  }
+  const fixed = await connect(false);
+  const rolling = await connect(true);
+  const idle = await connect(true);
+  day = 29;
+  const old = await fixed.refresh(fixed.tokens);
+  let current = await rolling.refresh(rolling.tokens);
+  await assert.rejects(rolling.refresh(rolling.tokens));
+  const inactive = await idle.refresh(idle.tokens);
+  day = 30;
+  await assert.rejects(fixed.refresh(old));
+  day = 45;
+  current = await rolling.refresh(current);
+  day = 59;
+  await assert.rejects(idle.refresh(inactive));
+  for (day = 70; day <= 395; day += 25) current = await rolling.refresh(current);
+  assert.throws(()=>rolling.api.start(rolling.params));
+  current = await rolling.refresh(current);
+  assert.equal(current.expires_in,1800);
+  assert.equal(current.scope,rolling.tokens.scope);
+  const header = 'Bearer '+current.access_token;
+  assert.equal((await rolling.api.access(header)).env.HIDE_CODES,'block');
+  await rolling.api.revoke({client_id:rolling.params.client_id,token:current.refresh_token});
+  await assert.rejects(rolling.api.access(header));
+  await assert.rejects(rolling.refresh(current));
+});

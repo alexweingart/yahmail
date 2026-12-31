@@ -20,7 +20,7 @@ New browser approvals include every selectable mail folder by default, including
 
 Search pages cover up to six folders at a time. Follow `nextCursor` until it is empty, or supply an exact folder name. Message IDs identify the folder as well as the message. Use them unchanged. Existing limits on writes to recent messages still apply.
 
-Access tokens last up to 30 minutes. Clients can refresh them during the 30-day authorization period. After that, reconnect and approve again. Older messages remain searchable.
+Access tokens last up to 30 minutes. New per-connection approvals expire after 30 days without a successful token refresh. Each refresh starts another 30 days, including background refreshes. A client can therefore stay connected indefinitely. Previously approved connections keep their original expiration date. Older messages remain searchable.
 
 ### Refreshing and signing out
 
@@ -36,7 +36,7 @@ Choose your assistant on the final screen. ChatGPT opens with the server URL cop
 
 Choose access on your private site for each connection. **Read and write** is preselected when requested and available. It permits the listed actions, which can include sending and moving messages to Trash. **Read only** limits the connection to the requested search and reading tools. Use the two content filters to hide verification codes or financial messages. Both start unchecked. Disconnect and reconnect an assistant to change its permissions. Older installations retain their saved limits.
 
-Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. A connection lasts up to 30 days. Reconnect from the assistant with the same sign-in method.
+Leave optional client credentials empty. On your project's domain, confirm you initiated the connection, check the requested permissions and confirm with the linked Vercel account or a registered passkey. Each assistant needs its own approval. If your workspace hides custom apps, check workspace access. If access expires, reconnect from the assistant with the same sign-in method.
 
 Each grant is limited to the permissions you approve. Review the confirmation controls in each client. Authorized actions may run immediately. The server receives messages before applying code and financial filters. Filters may miss sensitive content or hide legitimate mail. Your chosen assistant receives returned content. Inbox access at the mail provider may exceed the assistant's permissions.
 

@@ -260,7 +260,7 @@ export function install(view, info) {
         <details id="connection-help"><summary>Having trouble connecting?</summary>
           <p class="sub">Check that the server URL matches the one above, including <code>/mcp</code>. Choose OAuth and leave the client ID and secret blank.</p>
           <p class="sub">Review permissions on your YahMail site. If prompted, confirm with your ${method}.</p>
-          <p class="sub">Connections last up to 30 days. If yours expires, reconnect from your assistant.</p>
+          <p class="sub">Your assistant can renew access automatically. If access expires, reconnect from your assistant.</p>
           <p class="sub">Using another client? <a href="https://github.com/alexweingart/yahmail/blob/main/docs/clients.md" target="_blank" rel="noopener noreferrer">Check compatibility ↗</a></p>
         </details>
       </div>`);
