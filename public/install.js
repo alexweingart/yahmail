@@ -244,6 +244,7 @@ export function install(view, info) {
             <li>Review the notice, choose <strong>Create as a plugin</strong>.</li>
             <li>Open <strong>YahMail → Connect → Continue to YahMail</strong>. Review and approve on your private site.</li>
           </ol>
+          <p class="sub">If YahMail doesn’t appear after you connect, try a new ChatGPT chat and select YahMail.</p>
         </details>
         <details name="assistant" id="claude-steps"><summary>Claude</summary>
           <ol>
@@ -251,6 +252,7 @@ export function install(view, info) {
             <li>Check the name <strong>YahMail</strong>. Choose <strong>OAuth</strong> and <strong>Automatic registration (DCR)</strong>, then select <strong>Add</strong>.</li>
             <li>If sign-in doesn’t open, select <strong>YahMail → Connect</strong>. Review and approve on your private site.</li>
           </ol>
+          <p class="sub">If YahMail doesn’t appear in Claude Desktop after you connect, quit the app completely and reopen it.</p>
           <p class="sub">No form? Copy the URL above. In <a href="https://claude.ai/plugins/yours" target="_blank" rel="noopener noreferrer">Your plugins</a>, choose New → Add custom connector and paste it.</p>
         </details>
         <details name="assistant"><summary>Other MCP clients</summary>
